@@ -53,6 +53,12 @@ FNO_STOCKS_218: list[str] = [
     "TATACONSUM", "TATAELXSI", "TATAMOTORS", "TATAPOWER", "TATASTEEL",
 ]
 
+
+# NSE Circular (Dec 9, 2026): 7 New Securities Joining F&O Segment Effective Dec 30, 2026
+FNO_UPCOMING_DEC30_2026: list[str] = [
+    "CUPID", "GROWW", "HBLENGINE", "LENSKART", "LLOYDSME", "TDPOWERSYS", "WOCKPHARMA"
+]
+
 # High-Liquidity Intra-Sector Stat-Arb Cointegration Pairs (NSE F&O)
 FNO_STAT_ARB_PAIRS: list[tuple[str, str, str]] = [
     ("HDFCBANK", "ICICIBANK", "PRIVATE_BANKS"),

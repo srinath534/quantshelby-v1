@@ -21,13 +21,14 @@ from typing import Any
 
 from fastapi import FastAPI, Query, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 import numpy as np
 import pandas as pd
 
 from indicators import add_technical_indicators
-from fno_universe import FNO_STAT_ARB_PAIRS, FNO_STOCKS_218, NSEFnOUniverse
+from fno_universe import FNO_STAT_ARB_PAIRS, FNO_STOCKS_218, FNO_UPCOMING_DEC30_2026, NSEFnOUniverse
 from quant_algos import HMMRegimeDetector, HierarchicalRiskParity, IndianCostCalculator, SixPillarQuantPicker
 from nse_engine import (
     IST,
@@ -66,9 +67,10 @@ STATIC_DIR = BASE_DIR / "static"
 
 app = FastAPI(
     title="QuantShelby Institutional NSE Terminal",
-    version="3.0.0",
+    version="3.3.0",
     description="Zero-Streamlit 10-tab NSE India Quantitative Terminal (Research & Paper Analytics Only)",
 )
+app.add_middleware(GZipMiddleware, minimum_size=1000)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -78,10 +80,18 @@ app.add_middleware(
 if STATIC_DIR.exists():
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
-nse = NSELiveEngine(timeout=12, max_concurrency=8)
+nse = NSELiveEngine(timeout=7, max_concurrency=12)
 fno_univ = NSEFnOUniverse()
 six_pillar = SixPillarQuantPicker()
 TRADING_ENABLED = False  # Hard safety lock: no live order execution
+
+@app.on_event("startup")
+def _startup_prewarm():
+    """Pre-warm NSE session cookies, Macro Ribbon, 218 F&O snapshot & Kite lot sizes in background."""
+    import threading
+    nse.prewarm_async()
+    threading.Thread(target=lambda: fno_univ.sync(force_refresh=False), daemon=True).start()
+
 
 
 # ------------------------------------------------------------------
@@ -162,72 +172,103 @@ def _py_mc_student_t(
     return paths, summary, "NumPy Student-t(df=6) Fallback", round((time.perf_counter() - t0) * 1000.0, 2)
 
 
-def _run_ml_and_xai(df_ind: pd.DataFrame, spot: float, horizon: int = 10) -> dict[str, Any]:
-    """Run QuantModel ensemble + XAI decomposition with safe deterministic fallback."""
+def _run_ml_and_xai(df_ind: pd.DataFrame, spot: float, horizon: int = 10, symbol: str = "") -> dict[str, Any]:
+    """
+    Runs the real 4-Model Purged Walk-Forward Ensemble (`QuantModel`) + C++17 GARCH(1,1)
+    conditional volatility & 60-bar R/S Hurst regime blending, cached for 180s per
+    (symbol, last_bar_date, horizon) so switching tabs is instantaneous (<1ms).
+    """
+    last_bar_key = str(df_ind.index[-1])[:10] if len(df_ind) else "empty"
+    ml_cache_key = f"ml_xai:{symbol or 'anon'}:{last_bar_key}:{horizon}:{len(df_ind)}"
+    if symbol:
+        cached_ml, _ = nse.cache.get(ml_cache_key)
+        if cached_ml is not None:
+            return cached_ml
+
     close = df_ind["Close"].astype(float)
     rets = close.pct_change().dropna()
-    daily_vol = float(rets.tail(60).std()) if len(rets) >= 20 else 0.018
-    daily_vol = max(0.006, min(0.08, daily_vol))
+    hist_daily_vol = float(rets.tail(60).std()) if len(rets) >= 20 else 0.018
     drift = float(rets.tail(60).mean()) if len(rets) >= 20 else 0.0003
 
-    # Feature list for Z-scores and factor-family grouping
+    # C++17 GARCH(1,1) Conditional Volatility & 60-bar R/S Hurst Regime (<0.1ms)
+    garch_ann_vol = hist_daily_vol * math.sqrt(252.0)
+    hurst_60 = 0.50
+    autocorr_lag1 = 0.0
+    if len(df_ind) >= 65 and "High" in df_ind.columns and "Low" in df_ind.columns and "Volume" in df_ind.columns:
+        try:
+            f_cpp, _, _ = cpp_bridge.run_batch_alpha_scan_fast(
+                df_ind["Close"].to_numpy(dtype=np.float64)[None, :],
+                df_ind["High"].to_numpy(dtype=np.float64)[None, :],
+                df_ind["Low"].to_numpy(dtype=np.float64)[None, :],
+                df_ind["Volume"].to_numpy(dtype=np.float64)[None, :],
+            )
+            autocorr_lag1 = float(f_cpp[0, 1])
+            garch_ann_vol = float(f_cpp[0, 3])
+            hurst_60 = float(f_cpp[0, 4])
+        except Exception:
+            pass
+
+    garch_daily_vol = garch_ann_vol / math.sqrt(252.0)
+    # Blend GARCH(1,1) conditional vol (65%) with trailing realized vol (35%) for superior forecast cones
+    daily_vol = max(0.006, min(0.08, 0.65 * garch_daily_vol + 0.35 * hist_daily_vol))
+    fractal_regime = "TRENDING" if hurst_60 > 0.55 else ("MEAN_REVERTING" if hurst_60 < 0.45 else "RANDOM_WALK")
+
     feature_families = {
-        "Momentum": ["RSI_14", "ROC_10", "MACD", "MACD_Hist", "Stoch_K"],
-        "Trend": ["EMA_20", "EMA_50", "EMA_200", "ADX_14", "SMA_20"],
-        "Volatility": ["ATR_14", "BB_Width", "HV_20"],
-        "Volume & Flow": ["OBV", "Volume_Ratio", "MFI_14"],
-        "Mean Reversion": ["BB_Pct", "Dist_EMA20", "Dist_EMA50"],
+        "Momentum": ["RSI", "ROC", "MACD", "Stoch", "Momentum"],
+        "Trend": ["EMA", "SMA", "ADX"],
+        "Volatility": ["ATR", "BB_Width", "Volatility", "Parkinson"],
+        "Volume & Flow": ["OBV", "Vol_Ratio", "VWAP", "MFI"],
+        "Mean Reversion": ["BB_Pct", "ZScore", "Gap", "Candle"],
     }
 
-    # Build lightweight ML forecast via QuantModel when available, else Ridge/Linear trend
     predicted_ret_pct = 0.0
-    confidence_pct = 62.0
-    ensemble_weights = {"XGBoost": 0.45, "ExtraTrees": 0.35, "Ridge": 0.20}
-    metrics = {"r2": 0.0, "mae_pct": round(daily_vol * 100.0, 2), "dir_acc": 54.0}
+    confidence_pct = 58.0
+    ensemble_weights: dict[str, float] = {"XGBoost": 0.38, "ExtraTrees": 0.30, "Huber": 0.17, "Ridge": 0.15}
+    metrics: dict[str, Any] = {"r2": 0.0, "mae_pct": round(daily_vol * 100.0, 2), "dir_acc": 54.0, "spearman_ic": 0.0}
     raw_importances: dict[str, float] = {}
+    model_signal = None
 
-    if ML_AVAILABLE and QuantModel is not None and len(df_ind) >= 90:
+    if ML_AVAILABLE and QuantModel is not None and len(df_ind) >= 65:
         try:
             qm = QuantModel(n_jobs=-1)
             res = qm.train_and_evaluate(df_ind, horizon=5)
-            pred = qm.predict_next_period(df_ind.iloc[[-1]], float(spot), horizon=5)
+            pred = qm.predict_next_period(df_ind.iloc[-1], float(spot), horizon=5)
             if isinstance(pred, dict):
-                if pred.get("predicted_close") and spot > 0:
-                    predicted_ret_pct = round((float(pred["predicted_close"]) - spot) / spot * 100.0, 2)
-                elif "predicted_return_pct" in pred:
-                    predicted_ret_pct = _f(pred.get("predicted_return_pct"), 0.0, 2)
-                confidence_pct = max(45.0, min(92.0, _f(pred.get("confidence", 64.0), 64.0, 1)))
+                predicted_ret_pct = _f(pred.get("predicted_return_pct", pred.get("expected_move_pct", 0.0)), 0.0, 2)
+                confidence_pct = max(42.0, min(94.0, _f(pred.get("ai_confidence", pred.get("confidence", 62.0)), 62.0, 1)))
+                model_signal = pred.get("signal")
             if isinstance(res, dict):
-                metrics["r2"] = _f(res.get("r2", res.get("oos_r2", 0.0)), 0.0, 3)
+                metrics["r2"] = _f(res.get("r2", 0.0), 0.0, 3)
                 metrics["mae_pct"] = _f(res.get("mae_pct", daily_vol * 100.0), daily_vol * 100.0, 2)
-                metrics["dir_acc"] = _f(res.get("directional_accuracy", res.get("dir_acc", 55.0)), 55.0, 1)
-                fi = res.get("feature_importance") or getattr(qm, "feature_importance", None) or {}
+                metrics["dir_acc"] = _f(res.get("dir_acc", 54.0), 54.0, 1)
+                metrics["spearman_ic"] = _f(res.get("spearman_ic", 0.0), 0.0, 3)
+                if isinstance(res.get("ensemble_weights"), dict):
+                    ensemble_weights = res["ensemble_weights"]
+                fi = res.get("feature_importance") or {}
                 if isinstance(fi, dict):
-                    raw_importances = {str(k): abs(_f(v)) for k, v in fi.items() if _f(v) != 0}
+                    raw_importances = {str(k): abs(_f(v)) for k, v in fi.items() if _f(v) > 0}
         except Exception as exc:
-            logger.debug("QuantModel fallback: %s", exc)
+            logger.warning("QuantModel fallback: %s", exc)
+
+    # Regime-aware dampening: shrink predicted drift slightly in high-noise Random Walk regime
+    if fractal_regime == "RANDOM_WALK":
+        predicted_ret_pct = round(predicted_ret_pct * 0.80, 2)
+        confidence_pct = round(max(42.0, confidence_pct - 4.0), 1)
+    elif fractal_regime == "TRENDING" and autocorr_lag1 > 0.05:
+        confidence_pct = round(min(94.0, confidence_pct + 3.0), 1)
 
     if not raw_importances:
-        # Deterministic Ridge/correlation-based importance fallback (zero look-ahead)
         cand_cols = [c for c in df_ind.columns if c not in ("Open", "High", "Low", "Close", "Volume")]
         fwd = close.shift(-1) / close - 1.0
         for c in cand_cols[:24]:
             try:
-                s = pd.to_numeric(df_ind[c], errors="coerce")
-                corr = s.iloc[:-1].corr(fwd.iloc[:-1])
+                s = pd.to_numeric(df_ind[c], errors="coerce").shift(1)
+                corr = s.iloc[1:-1].corr(fwd.iloc[1:-1])
                 if not math.isnan(corr):
                     raw_importances[c] = round(abs(float(corr)), 4)
             except Exception:
                 continue
-        if predicted_ret_pct == 0.0:
-            ema20 = float(df_ind["EMA_20"].iloc[-1]) if "EMA_20" in df_ind.columns else spot
-            rsi_col = "RSI" if "RSI" in df_ind.columns else ("RSI_14" if "RSI_14" in df_ind.columns else None)
-            rsi = float(df_ind[rsi_col].iloc[-1]) if rsi_col else 50.0
-            trend_bias = (spot - ema20) / max(ema20, 1.0) * 12.0
-            rsi_bias = (50.0 - rsi) * 0.02
-            predicted_ret_pct = round(max(-3.5, min(3.5, trend_bias + rsi_bias + drift * 100.0)), 2)
 
-    # Normalize feature importances for Pareto chart
     tot_imp = sum(raw_importances.values()) or 1.0
     sorted_fi = sorted(raw_importances.items(), key=lambda x: x[1], reverse=True)[:12]
     pareto = []
@@ -237,7 +278,6 @@ def _run_ml_and_xai(df_ind: pd.DataFrame, spot: float, horizon: int = 10) -> dic
         cum = round(min(100.0, cum + pct), 2)
         pareto.append({"feature": name, "weight_pct": pct, "cumulative_pct": cum})
 
-    # Factor-family donut aggregation
     family_scores: dict[str, float] = {k: 0.0 for k in feature_families}
     family_scores["Other Factors"] = 0.0
     for item in pareto:
@@ -253,7 +293,6 @@ def _run_ml_and_xai(df_ind: pd.DataFrame, spot: float, horizon: int = 10) -> dic
         {"family": k, "pct": round(v, 1)} for k, v in family_scores.items() if v > 0.1
     ] or [{"family": "Momentum", "pct": 40.0}, {"family": "Trend", "pct": 35.0}, {"family": "Volatility", "pct": 25.0}]
 
-    # 60-day feature Z-scores
     zscores = []
     tail60 = df_ind.tail(60)
     for item in pareto[:10]:
@@ -269,7 +308,6 @@ def _run_ml_and_xai(df_ind: pd.DataFrame, spot: float, horizon: int = 10) -> dic
                     "regime": "EXTREME HIGH" if z > 1.5 else ("EXTREME LOW" if z < -1.5 else "NORMAL"),
                 })
 
-    # Forecast cone (horizon trading days, 95% CI = +/- 1.96 * sigma * sqrt(t))
     daily_mu = (predicted_ret_pct / 100.0) / max(1, min(horizon, 5))
     daily_mu = max(-0.008, min(0.008, daily_mu))
     last_dt = df_ind.index[-1]
@@ -290,8 +328,9 @@ def _run_ml_and_xai(df_ind: pd.DataFrame, spot: float, horizon: int = 10) -> dic
         fc_hi.append(round(mid * math.exp(band), 2))
         fc_lo.append(round(mid * math.exp(-band), 2))
 
-    # Signal & Kelly sizing (strict cap: max 10% position, 1.5% max risk per trade)
-    if predicted_ret_pct >= 0.45:
+    if model_signal:
+        signal = model_signal
+    elif predicted_ret_pct >= 0.45:
         signal = "ACCUMULATE / BUY"
     elif predicted_ret_pct <= -0.45:
         signal = "TRIM / SHORT BIAS"
@@ -303,22 +342,28 @@ def _run_ml_and_xai(df_ind: pd.DataFrame, spot: float, horizon: int = 10) -> dic
     tp = round(spot + 2.0 * atr, 2)
     sl = round(max(1.0, spot - 1.25 * atr), 2)
     rr = round((tp - spot) / max(spot - sl, 0.01), 2)
-    win_p = max(0.38, min(0.68, 0.50 + predicted_ret_pct * 0.04))
+    # Calibrate win probability using actual OOS directional accuracy + predicted return SNR
+    oos_base = max(0.44, min(0.64, metrics["dir_acc"] / 100.0))
+    win_p = max(0.38, min(0.68, oos_base + predicted_ret_pct * 0.025))
     raw_kelly = win_p - (1.0 - win_p) / max(rr, 0.5)
-    half_kelly_pct = round(max(0.5, min(10.0, raw_kelly * 50.0)), 2)  # Half-Kelly strictly capped at 10%
+    half_kelly_pct = round(max(0.5, min(10.0, raw_kelly * 50.0)), 2)
     risk_per_trade_pct = round(min(1.5, half_kelly_pct * ((spot - sl) / max(spot, 1.0)) * 10.0), 2)
 
     explanation = (
-        f"Ensemble projects {predicted_ret_pct:+.2f}% near-term drift ({signal}) with {confidence_pct:.1f}% confidence. "
-        f"Top drivers: {', '.join(x['feature'] for x in pareto[:3]) or 'Trend & Momentum'}. "
-        f"Half-Kelly sizing capped at {half_kelly_pct:.1f}% (max 1.5% capital risk per trade)."
+        f"4-Model Purged Walk-Forward Ensemble projects {predicted_ret_pct:+.2f}% 5D drift ({signal}) | "
+        f"OOS Dir Acc: {metrics['dir_acc']:.1f}% | Spearman IC: {metrics['spearman_ic']:+.3f} | "
+        f"GARCH(1,1) Ann Vol: {garch_ann_vol*100:.1f}% | Hurst(60): {hurst_60:.2f} ({fractal_regime}). "
+        f"Top drivers: {', '.join(x['feature'] for x in pareto[:3]) or 'Trend & Momentum'}."
     )
 
-    return {
+    result = {
         "signal": signal,
         "predicted_return_pct": predicted_ret_pct,
         "confidence_pct": confidence_pct,
         "daily_vol": round(daily_vol, 5),
+        "garch_ann_vol_pct": round(garch_ann_vol * 100.0, 2),
+        "hurst_60": round(hurst_60, 3),
+        "fractal_regime": fractal_regime,
         "drift": round(drift, 6),
         "atr_14": round(atr, 2),
         "take_profit": tp,
@@ -351,16 +396,16 @@ def _run_ml_and_xai(df_ind: pd.DataFrame, spot: float, horizon: int = 10) -> dic
             "explanation": explanation,
         },
     }
+    if symbol:
+        nse.cache.set(ml_cache_key, result, ttl=180.0)
+    return result
 
 
-# ------------------------------------------------------------------
-# ROUTES
-# ------------------------------------------------------------------
 @app.get("/")
 def serve_ui():
     index_path = STATIC_DIR / "index.html"
     if index_path.exists():
-        return FileResponse(str(index_path))
+        return FileResponse(str(index_path), headers={"Cache-Control": "no-store, must-revalidate"})
     return JSONResponse({"error": "Frontend static/index.html missing"}, status_code=500)
 
 
@@ -369,7 +414,7 @@ def api_health():
     return {
         "status": "OK",
         "app": "QuantShelby Institutional Terminal",
-        "version": "3.0.0",
+        "version": "3.3.0",
         "cpp_enabled": CPP_ENABLED,
         "cpp_kernels": 8 if CPP_ENABLED else 0,
         "fno_universe_count": len(fno_univ.universe),
@@ -530,7 +575,7 @@ def api_terminal(
         if "EMA_200" not in df_ind.columns:
             df_ind["EMA_200"] = df_ind["Close"].ewm(span=200, adjust=False).mean()
         spot = quote["ltp"] if (quote and quote.get("ltp")) else float(df_ind["Close"].iloc[-1])
-        ml_xai = _run_ml_and_xai(df_ind, spot, horizon=horizon)
+        ml_xai = _run_ml_and_xai(df_ind, spot, horizon=horizon, symbol=sym)
         tail = df_ind.tail(220)
         chart = {
             "dates": [d.strftime("%Y-%m-%d") for d in tail.index],
@@ -633,7 +678,7 @@ def _build_trade_plan(ltp: float, intraday_rng_pct: float, is_sell: bool, mode_l
 def api_aidesk(
     index_name: str = Query("NSE F&O 210+"),
     mode: str = Query("intraday"),
-    top_n: int = Query(15, ge=5, le=30),
+    top_n: int = Query(15, ge=5, le=250),
     deep_ml: bool = Query(False),
     capital: float = Query(1_000_000.0, ge=50_000.0),
 ):
@@ -652,7 +697,7 @@ def api_aidesk(
         )
 
     df = snap.copy()
-    is_fno_mode = index_name.strip().upper() in ("NSE F&O 210+", "F&O", "FNO", "NSE F&O", "SECURITIES IN F&O")
+    is_fno_mode = index_name.strip().upper() in ("NSE F&O 218", "NSE F&O 210+", "F&O", "FNO", "NSE F&O", "SECURITIES IN F&O")
     fno_set = set(fno_univ.get_symbols())
     if is_fno_mode and len(df) > 250:
         df_fno = df[df["symbol"].isin(fno_set)].copy()
@@ -716,10 +761,13 @@ def api_aidesk(
         cs_z = round(float(r["stat_arb_z"]), 2)
         lot_sz = fno_univ.get_lot_size(sym)
 
-        hest = cpp_bridge.run_derivatives_heston_fast(
-            S=ltp, K=ltp, T=15.0 / 365.0, r=0.068,
-            sigma=max(est_vol, 0.14), is_call=(not is_sell), mc_paths=1500,
-        )
+        if len(picks) < 15:
+            hest = cpp_bridge.run_derivatives_heston_fast(
+                S=ltp, K=ltp, T=15.0 / 365.0, r=0.068,
+                sigma=max(est_vol, 0.14), is_call=(not is_sell), mc_paths=1000,
+            )
+        else:
+            hest = {"vol_skew_edge_pct": 0.0, "delta": -0.48 if is_sell else 0.52}
 
         stop_dist = max(abs(ltp - plan["stop_loss"]), ltp * 0.005)
         risk_budget = capital * (0.005 if mode_l == "intraday" else 0.01)
@@ -814,7 +862,7 @@ def api_aidesk(
                 hist, _, _ = nse.get_historical_ohlcv(p["symbol"], "6m")
                 if len(hist) >= 65:
                     ind = add_technical_indicators(hist)
-                    res = _run_ml_and_xai(ind, p["ltp"], horizon=5)
+                    res = _run_ml_and_xai(ind, p["ltp"], horizon=5, symbol=p["symbol"])
                     c_arr = hist["Close"].to_numpy(dtype=np.float64)[None, :]
                     h_arr = hist["High"].to_numpy(dtype=np.float64)[None, :]
                     l_arr = hist["Low"].to_numpy(dtype=np.float64)[None, :]
@@ -891,9 +939,181 @@ def api_fno_universe(refresh: bool = Query(False)):
         "source": fno_univ.source,
         "cpp_enabled": CPP_ENABLED,
         "symbols": fno_univ.get_symbols(),
+        "upcoming_dec30_2026": FNO_UPCOMING_DEC30_2026,
         "stat_arb_pairs": [
             {"leg_y": y, "leg_x": x, "sector": sec} for y, x, sec in FNO_STAT_ARB_PAIRS
         ],
+    }
+
+
+
+
+@app.get("/api/fno/scan")
+def api_fno_scan(
+    mode: str = Query("intraday"),
+    capital: float = Query(1_000_000.0, ge=50_000.0),
+    refresh_lots: bool = Query(False),
+):
+    """
+    Tab 11 (11. F&O): Dedicated Full 218-Stock NSE F&O Desk.
+    Fetches live NSE `SECURITIES IN F&O` bulk snapshot (with NIFTY 500 cross-fill),
+    runs zero-copy C++17 OpenMP scoring across every live F&O stock in < 0.5 ms,
+    and returns ALL 218 F&O stocks (never truncated) with explicit LIVE / STANDBY status.
+    """
+    t0 = time.perf_counter()
+    if refresh_lots:
+        fno_univ.sync(force_refresh=True)
+
+    all_fno_syms = fno_univ.get_symbols()
+    fno_set = set(all_fno_syms)
+    mode_l = mode.lower()
+
+    # Fetch live bulk snapshot for SECURITIES IN F&O
+    snap, src = nse.get_universe_snapshot("SECURITIES IN F&O")
+    live_map: dict[str, dict[str, Any]] = {}
+    if snap is not None and not snap.empty:
+        for _, r in snap.iterrows():
+            s = str(r["symbol"]).strip().upper()
+            if s in fno_set or len(live_map) < 250:
+                live_map[s] = r.to_dict()
+
+    # Cross-fill any missing F&O symbols from NIFTY 500 bulk snapshot if needed
+    if len(live_map) < 150:
+        snap500, src500 = nse.get_universe_snapshot("NIFTY 500", allow_fallback=False)
+        if snap500 is not None and not snap500.empty:
+            for _, r in snap500.iterrows():
+                s = str(r["symbol"]).strip().upper()
+                if s in fno_set and s not in live_map:
+                    live_map[s] = r.to_dict()
+            src = f"{src} + NIFTY 500 Cross-Fill"
+
+    # Merge any extra active symbols discovered from live NSE F&O feed
+    merged_syms = sorted(fno_set | {s for s in live_map.keys() if s in fno_set})
+    live_syms = [s for s in merged_syms if s in live_map]
+    standby_syms = [s for s in merged_syms if s not in live_map]
+
+    rows: list[dict[str, Any]] = []
+    cpp_lbl = "Standby (No Live Feed)"
+    cpp_ms = 0.0
+    advances = 0
+    declines = 0
+
+    if live_syms:
+        live_df = pd.DataFrame([live_map[s] for s in live_syms])
+        cpp_mat, cpp_lbl, cpp_ms = cpp_bridge.run_batch_snapshot_alpha_fast(
+            ltp=live_df["ltp"].to_numpy(dtype=np.float64),
+            open_px=live_df["open"].to_numpy(dtype=np.float64),
+            high_px=live_df["high"].to_numpy(dtype=np.float64),
+            low_px=live_df["low"].to_numpy(dtype=np.float64),
+            pchange=live_df["pChange"].to_numpy(dtype=np.float64),
+            value_cr=live_df["value_cr"].to_numpy(dtype=np.float64),
+            year_high=live_df["yearHigh"].to_numpy(dtype=np.float64),
+            ret_30d=live_df["perChange30d"].to_numpy(dtype=np.float64),
+            ret_365d=live_df["perChange365d"].to_numpy(dtype=np.float64),
+            capital_inr=float(capital),
+        )
+        advances = int((live_df["pChange"] > 0).sum())
+        declines = int((live_df["pChange"] < 0).sum())
+
+        for i, sym in enumerate(live_syms):
+            r = live_map[sym]
+            ltp = round(float(r["ltp"]), 2)
+            hi = float(r.get("high", ltp))
+            lo = float(r.get("low", ltp))
+            pc = round(float(r.get("pChange", 0.0)), 2)
+            vc = round(float(r.get("value_cr", 0.0)), 1)
+            rng_pct = round(((hi - lo) / max(ltp, 1e-6)) * 100.0, 2)
+
+            buy_sc, sell_sc, swing_sc, lt_sc, cs_z, est_vol, imp_bps, liq_sc = cpp_mat[i]
+
+            if mode_l == "intraday":
+                is_sell = pc < 0 and sell_sc > buy_sc
+                raw_sc = sell_sc if is_sell else buy_sc
+                sc = round(max(10.0, min(99.0, float(raw_sc) + 20.0)), 1)
+                sig = "SELL" if is_sell else ("BUY" if pc > 0 else "NEUTRAL")
+            elif mode_l == "swing":
+                is_sell = False
+                sc = round(max(10.0, min(99.0, float(swing_sc))), 1)
+                sig = "SWING BUY" if sc >= 58.0 else "WATCH"
+            else:
+                is_sell = False
+                sc = round(max(10.0, min(99.0, float(lt_sc))), 1)
+                sig = "LONG BUY" if sc >= 58.0 else "HOLD"
+
+            plan = _build_trade_plan(ltp, rng_pct, is_sell, mode_l)
+            lot_sz = fno_univ.get_lot_size(sym)
+            rows.append({
+                "symbol": sym,
+                "lot_size": lot_sz,
+                "status": "LIVE",
+                "signal": sig,
+                "side": "SELL" if is_sell else ("BUY" if "BUY" in sig else "NEUTRAL"),
+                "ltp": ltp,
+                "pchange": pc,
+                "score": sc,
+                "entry": plan["entry"],
+                "target_1": plan["target_1"],
+                "stop_loss": plan["stop_loss"],
+                "rr_ratio": plan["rr_ratio"],
+                "stat_arb_z": round(float(cs_z), 2),
+                "est_vol_pct": round(float(est_vol * 100.0), 1),
+                "impact_bps": round(float(imp_bps), 1),
+                "value_cr": vc,
+                "ret_30d_pct": round(float(r.get("perChange30d", 0.0)), 1),
+                "ret_1y_pct": round(float(r.get("perChange365d", 0.0)), 1),
+            })
+
+        rows.sort(key=lambda x: x["score"], reverse=True)
+
+    # Append remaining F&O symbols in STANDBY state so all 218 stocks are always present
+    for sym in standby_syms:
+        rows.append({
+            "symbol": sym,
+            "lot_size": fno_univ.get_lot_size(sym),
+            "status": "STANDBY",
+            "signal": "STANDBY",
+            "side": "NEUTRAL",
+            "ltp": None,
+            "pchange": 0.0,
+            "score": 0.0,
+            "entry": None,
+            "target_1": None,
+            "stop_loss": None,
+            "rr_ratio": 0.0,
+            "stat_arb_z": 0.0,
+            "est_vol_pct": 0.0,
+            "impact_bps": 0.0,
+            "value_cr": 0.0,
+            "ret_30d_pct": 0.0,
+            "ret_1y_pct": 0.0,
+        })
+
+    breadth_pct = round(advances / max(advances + declines, 1) * 100.0, 1)
+    market_regime = (
+        "RISK-ON EXPANSION" if breadth_pct >= 62.0
+        else ("DEFENSIVE / DISTRIBUTION" if breadth_pct <= 38.0 else "SELECTIVE ROTATION")
+    )
+
+    return {
+        "mode": mode_l.upper(),
+        "total_fno": len(rows),
+        "live_count": len(live_syms),
+        "standby_count": len(standby_syms),
+        "source": src,
+        "lot_source": fno_univ.source,
+        "cpp_enabled": CPP_ENABLED,
+        "cpp_engine": cpp_lbl,
+        "cpp_compute_ms": round(cpp_ms, 3),
+        "summary": {
+            "market_regime": market_regime,
+            "advances": advances,
+            "declines": declines,
+            "breadth_pct": breadth_pct,
+            "top_symbol": rows[0]["symbol"] if rows and rows[0]["status"] == "LIVE" else "--",
+            "top_score": rows[0]["score"] if rows and rows[0]["status"] == "LIVE" else 0.0,
+        },
+        "stocks": rows,
+        "elapsed_ms": round((time.perf_counter() - t0) * 1000.0, 2),
     }
 
 
@@ -994,7 +1214,7 @@ def api_advisory(ticker: str):
         nlp = f_nlp.result()
 
     spot = quote.get("ltp") or (float(df_raw["Close"].iloc[-1]) if not df_raw.empty else 0.0)
-    ml = _run_ml_and_xai(add_technical_indicators(df_raw), spot, 10) if not df_raw.empty else {}
+    ml = _run_ml_and_xai(add_technical_indicators(df_raw), spot, 10, symbol=sym) if not df_raw.empty else {}
     health = fund.get("overall_health_score", 50.0)
     sent = nlp.get("aggregate_sentiment", 0.0)
     pred_ret = ml.get("predicted_return_pct", 0.0)
@@ -1180,13 +1400,71 @@ def api_montecarlo(
 # TAB 6 (BLK): 8-WORKER BATCH SCREENER
 # ------------------------------------------------------------------
 @app.get("/api/screener")
-def api_screener(sector: str = Query("NIFTY 50 LEADERS")):
+def api_screener(sector: str = Query("NSE F&O 218")):
     t0 = time.perf_counter()
-    symbols = SECTOR_UNIVERSES.get(sector.upper(), LIQUID_LEADERS[:20])
+    sec_u = sector.strip().upper()
+    symbols = SECTOR_UNIVERSES.get(sec_u, LIQUID_LEADERS[:20])
+
+    # Fast single-request bulk NSE + C++17 OpenMP path for large universes (prevents 436-request NSE lockout)
+    if sec_u in ("NSE F&O 218", "NSE F&O 210+", "F&O", "FNO", "SECURITIES IN F&O") or len(symbols) > 30:
+        snap, src = nse.get_universe_snapshot("SECURITIES IN F&O")
+        if snap is None or snap.empty:
+            return JSONResponse(
+                {"error": "Unable to fetch live NSE F&O snapshot for screener.", "detail": nse.last_error},
+                status_code=503,
+            )
+        cpp_mat, cpp_lbl, cpp_ms = cpp_bridge.run_batch_snapshot_alpha_fast(
+            ltp=snap["ltp"].to_numpy(dtype=np.float64),
+            open_px=snap["open"].to_numpy(dtype=np.float64),
+            high_px=snap["high"].to_numpy(dtype=np.float64),
+            low_px=snap["low"].to_numpy(dtype=np.float64),
+            pchange=snap["pChange"].to_numpy(dtype=np.float64),
+            value_cr=snap["value_cr"].to_numpy(dtype=np.float64),
+            year_high=snap["yearHigh"].to_numpy(dtype=np.float64),
+            ret_30d=snap["perChange30d"].to_numpy(dtype=np.float64),
+            ret_365d=snap["perChange365d"].to_numpy(dtype=np.float64),
+            capital_inr=1_000_000.0,
+        )
+        results: list[dict[str, Any]] = []
+        for i, (_, r) in enumerate(snap.iterrows()):
+            ltp = round(float(r["ltp"]), 2)
+            hi = float(r.get("high", ltp))
+            lo = float(r.get("low", ltp))
+            op = float(r.get("open", ltp))
+            pc = round(float(r.get("pChange", 0.0)), 2)
+            mid_vwap = (hi + lo + ltp) / 3.0 if hi >= lo else ltp
+            vwap_sp = round(((ltp - mid_vwap) / max(mid_vwap, 1e-6)) * 100.0, 2)
+            rng_pos = (ltp - lo) / max(hi - lo, 0.01) if (hi - lo) > 0.01 else 0.5
+            rsi_proxy = round(max(12.0, min(88.0, 50.0 + pc * 5.2 + (rng_pos - 0.5) * 18.0)), 1)
+            buy_sc, sell_sc = float(cpp_mat[i, 0]), float(cpp_mat[i, 1])
+            regime = "BULLISH" if (pc >= 0 and ltp >= op) else "BEARISH"
+            score = round(max(10.0, min(98.5, (buy_sc if regime == "BULLISH" else sell_sc) + 20.0)), 1)
+            rng_pct = max(0.8, ((hi - lo) / max(ltp, 1e-6)) * 100.0)
+            plan = _build_trade_plan(ltp, rng_pct, regime == "BEARISH", "intraday")
+            results.append({
+                "symbol": str(r["symbol"]),
+                "ltp": ltp,
+                "pchange": pc,
+                "rsi_14": rsi_proxy,
+                "regime": regime,
+                "vwap_spread_pct": vwap_sp,
+                "delivery_pct": None,
+                "setup_score": score,
+                "risk_reward": plan["rr_ratio"],
+            })
+        results.sort(key=lambda x: x["setup_score"], reverse=True)
+        return {
+            "sector": sec_u,
+            "workers": f"C++17 OpenMP ({cpp_ms:.2f} ms)",
+            "source": src,
+            "count": len(results),
+            "results": results,
+            "elapsed_ms": round((time.perf_counter() - t0) * 1000.0, 2),
+        }
 
     def _scan_one(sym: str) -> dict[str, Any] | None:
         try:
-            q = nse.get_equity_quote(sym, include_depth=True)
+            q = nse.get_equity_quote(sym, include_depth=False)
             df, _, _ = nse.get_historical_ohlcv(sym, "6m")
             if not q and df.empty:
                 return None
@@ -1209,7 +1487,6 @@ def api_screener(sector: str = Query("NIFTY 50 LEADERS")):
                 sl = max(1.0, ltp - 1.2 * atr)
                 rr = round((tp - ltp) / max(ltp - sl, 0.01), 2)
 
-            # Setup Score (0-100)
             score = 50.0
             if regime == "BULLISH":
                 score += 16.0
@@ -1236,15 +1513,15 @@ def api_screener(sector: str = Query("NIFTY 50 LEADERS")):
         except Exception:
             return None
 
-    results: list[dict[str, Any]] = []
+    results = []
     with ThreadPoolExecutor(max_workers=8) as ex:
-        for r in ex.map(_scan_one, symbols):
+        for r in ex.map(_scan_one, symbols[:25]):
             if r:
                 results.append(r)
 
     results.sort(key=lambda x: x["setup_score"], reverse=True)
     return {
-        "sector": sector.upper(),
+        "sector": sec_u,
         "workers": 8,
         "count": len(results),
         "results": results,

@@ -1,0 +1,1754 @@
+{
+  "360ONE": {
+    "symbol": "360ONE",
+    "lot_size": 500,
+    "near_fut_symbol": "360ONE26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "ABB": {
+    "symbol": "ABB",
+    "lot_size": 125,
+    "near_fut_symbol": "ABB26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.5,
+    "segment": "NFO"
+  },
+  "ABCAPITAL": {
+    "symbol": "ABCAPITAL",
+    "lot_size": 1550,
+    "near_fut_symbol": "ABCAPITAL26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.05,
+    "segment": "NFO"
+  },
+  "ACUTAAS": {
+    "symbol": "ACUTAAS",
+    "lot_size": 150,
+    "near_fut_symbol": "ACUTAAS26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "ADANIENSOL": {
+    "symbol": "ADANIENSOL",
+    "lot_size": 675,
+    "near_fut_symbol": "ADANIENSOL26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "ADANIENT": {
+    "symbol": "ADANIENT",
+    "lot_size": 309,
+    "near_fut_symbol": "ADANIENT26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "ADANIGREEN": {
+    "symbol": "ADANIGREEN",
+    "lot_size": 600,
+    "near_fut_symbol": "ADANIGREEN26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "ADANIPORTS": {
+    "symbol": "ADANIPORTS",
+    "lot_size": 475,
+    "near_fut_symbol": "ADANIPORTS26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "ADANIPOWER": {
+    "symbol": "ADANIPOWER",
+    "lot_size": 3550,
+    "near_fut_symbol": "ADANIPOWER26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.01,
+    "segment": "NFO"
+  },
+  "ALKEM": {
+    "symbol": "ALKEM",
+    "lot_size": 125,
+    "near_fut_symbol": "ALKEM26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.5,
+    "segment": "NFO"
+  },
+  "AMBER": {
+    "symbol": "AMBER",
+    "lot_size": 100,
+    "near_fut_symbol": "AMBER26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.5,
+    "segment": "NFO"
+  },
+  "AMBUJACEM": {
+    "symbol": "AMBUJACEM",
+    "lot_size": 1200,
+    "near_fut_symbol": "AMBUJACEM26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.05,
+    "segment": "NFO"
+  },
+  "ANANDRATHI": {
+    "symbol": "ANANDRATHI",
+    "lot_size": 250,
+    "near_fut_symbol": "ANANDRATHI26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "ANGELONE": {
+    "symbol": "ANGELONE",
+    "lot_size": 2500,
+    "near_fut_symbol": "ANGELONE26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.05,
+    "segment": "NFO"
+  },
+  "APARINDS": {
+    "symbol": "APARINDS",
+    "lot_size": 50,
+    "near_fut_symbol": "APARINDS26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 1.0,
+    "segment": "NFO"
+  },
+  "APLAPOLLO": {
+    "symbol": "APLAPOLLO",
+    "lot_size": 350,
+    "near_fut_symbol": "APLAPOLLO26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "APOLLOHOSP": {
+    "symbol": "APOLLOHOSP",
+    "lot_size": 125,
+    "near_fut_symbol": "APOLLOHOSP26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.5,
+    "segment": "NFO"
+  },
+  "ASHOKLEY": {
+    "symbol": "ASHOKLEY",
+    "lot_size": 5000,
+    "near_fut_symbol": "ASHOKLEY26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.01,
+    "segment": "NFO"
+  },
+  "ASIANPAINT": {
+    "symbol": "ASIANPAINT",
+    "lot_size": 250,
+    "near_fut_symbol": "ASIANPAINT26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "ASTRAL": {
+    "symbol": "ASTRAL",
+    "lot_size": 425,
+    "near_fut_symbol": "ASTRAL26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "ATHERENERG": {
+    "symbol": "ATHERENERG",
+    "lot_size": 375,
+    "near_fut_symbol": "ATHERENERG26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "AUBANK": {
+    "symbol": "AUBANK",
+    "lot_size": 500,
+    "near_fut_symbol": "AUBANK26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "AUROPHARMA": {
+    "symbol": "AUROPHARMA",
+    "lot_size": 550,
+    "near_fut_symbol": "AUROPHARMA26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "AXISBANK": {
+    "symbol": "AXISBANK",
+    "lot_size": 625,
+    "near_fut_symbol": "AXISBANK26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "BAJAJ-AUTO": {
+    "symbol": "BAJAJ-AUTO",
+    "lot_size": 75,
+    "near_fut_symbol": "BAJAJ-AUTO26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 1.0,
+    "segment": "NFO"
+  },
+  "BAJAJFINSV": {
+    "symbol": "BAJAJFINSV",
+    "lot_size": 300,
+    "near_fut_symbol": "BAJAJFINSV26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "BAJFINANCE": {
+    "symbol": "BAJFINANCE",
+    "lot_size": 750,
+    "near_fut_symbol": "BAJFINANCE26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "BANDHANBNK": {
+    "symbol": "BANDHANBNK",
+    "lot_size": 3600,
+    "near_fut_symbol": "BANDHANBNK26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.01,
+    "segment": "NFO"
+  },
+  "BANKBARODA": {
+    "symbol": "BANKBARODA",
+    "lot_size": 2925,
+    "near_fut_symbol": "BANKBARODA26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.05,
+    "segment": "NFO"
+  },
+  "BANKINDIA": {
+    "symbol": "BANKINDIA",
+    "lot_size": 5200,
+    "near_fut_symbol": "BANKINDIA26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.01,
+    "segment": "NFO"
+  },
+  "BDL": {
+    "symbol": "BDL",
+    "lot_size": 425,
+    "near_fut_symbol": "BDL26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "BEL": {
+    "symbol": "BEL",
+    "lot_size": 1425,
+    "near_fut_symbol": "BEL26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.05,
+    "segment": "NFO"
+  },
+  "BHARATFORG": {
+    "symbol": "BHARATFORG",
+    "lot_size": 500,
+    "near_fut_symbol": "BHARATFORG26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "BHARTIARTL": {
+    "symbol": "BHARTIARTL",
+    "lot_size": 475,
+    "near_fut_symbol": "BHARTIARTL26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "BHEL": {
+    "symbol": "BHEL",
+    "lot_size": 2625,
+    "near_fut_symbol": "BHEL26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.05,
+    "segment": "NFO"
+  },
+  "BIOCON": {
+    "symbol": "BIOCON",
+    "lot_size": 2500,
+    "near_fut_symbol": "BIOCON26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.05,
+    "segment": "NFO"
+  },
+  "BLUESTARCO": {
+    "symbol": "BLUESTARCO",
+    "lot_size": 325,
+    "near_fut_symbol": "BLUESTARCO26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "BOSCHLTD": {
+    "symbol": "BOSCHLTD",
+    "lot_size": 25,
+    "near_fut_symbol": "BOSCHLTD26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 5.0,
+    "segment": "NFO"
+  },
+  "BPCL": {
+    "symbol": "BPCL",
+    "lot_size": 1975,
+    "near_fut_symbol": "BPCL26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.05,
+    "segment": "NFO"
+  },
+  "BRITANNIA": {
+    "symbol": "BRITANNIA",
+    "lot_size": 125,
+    "near_fut_symbol": "BRITANNIA26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "BSE": {
+    "symbol": "BSE",
+    "lot_size": 200,
+    "near_fut_symbol": "BSE26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "CAMS": {
+    "symbol": "CAMS",
+    "lot_size": 825,
+    "near_fut_symbol": "CAMS26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.05,
+    "segment": "NFO"
+  },
+  "CANBK": {
+    "symbol": "CANBK",
+    "lot_size": 6750,
+    "near_fut_symbol": "CANBK26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.01,
+    "segment": "NFO"
+  },
+  "CDSL": {
+    "symbol": "CDSL",
+    "lot_size": 475,
+    "near_fut_symbol": "CDSL26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "CGPOWER": {
+    "symbol": "CGPOWER",
+    "lot_size": 850,
+    "near_fut_symbol": "CGPOWER26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.05,
+    "segment": "NFO"
+  },
+  "CHOLAFIN": {
+    "symbol": "CHOLAFIN",
+    "lot_size": 625,
+    "near_fut_symbol": "CHOLAFIN26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "CIPLA": {
+    "symbol": "CIPLA",
+    "lot_size": 425,
+    "near_fut_symbol": "CIPLA26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "COALINDIA": {
+    "symbol": "COALINDIA",
+    "lot_size": 1350,
+    "near_fut_symbol": "COALINDIA26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.05,
+    "segment": "NFO"
+  },
+  "COCHINSHIP": {
+    "symbol": "COCHINSHIP",
+    "lot_size": 400,
+    "near_fut_symbol": "COCHINSHIP26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "COFORGE": {
+    "symbol": "COFORGE",
+    "lot_size": 475,
+    "near_fut_symbol": "COFORGE26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "COLPAL": {
+    "symbol": "COLPAL",
+    "lot_size": 275,
+    "near_fut_symbol": "COLPAL26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "CONCOR": {
+    "symbol": "CONCOR",
+    "lot_size": 1250,
+    "near_fut_symbol": "CONCOR26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.05,
+    "segment": "NFO"
+  },
+  "COROMANDEL": {
+    "symbol": "COROMANDEL",
+    "lot_size": 300,
+    "near_fut_symbol": "COROMANDEL26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "CROMPTON": {
+    "symbol": "CROMPTON",
+    "lot_size": 2150,
+    "near_fut_symbol": "CROMPTON26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.01,
+    "segment": "NFO"
+  },
+  "CUB": {
+    "symbol": "CUB",
+    "lot_size": 2325,
+    "near_fut_symbol": "CUB26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.01,
+    "segment": "NFO"
+  },
+  "CUMMINSIND": {
+    "symbol": "CUMMINSIND",
+    "lot_size": 100,
+    "near_fut_symbol": "CUMMINSIND26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "DABUR": {
+    "symbol": "DABUR",
+    "lot_size": 1250,
+    "near_fut_symbol": "DABUR26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.05,
+    "segment": "NFO"
+  },
+  "DATAPATTNS": {
+    "symbol": "DATAPATTNS",
+    "lot_size": 125,
+    "near_fut_symbol": "DATAPATTNS26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "DELHIVERY": {
+    "symbol": "DELHIVERY",
+    "lot_size": 2075,
+    "near_fut_symbol": "DELHIVERY26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.05,
+    "segment": "NFO"
+  },
+  "DIVISLAB": {
+    "symbol": "DIVISLAB",
+    "lot_size": 100,
+    "near_fut_symbol": "DIVISLAB26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 1.0,
+    "segment": "NFO"
+  },
+  "DIXON": {
+    "symbol": "DIXON",
+    "lot_size": 50,
+    "near_fut_symbol": "DIXON26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 1.0,
+    "segment": "NFO"
+  },
+  "DLF": {
+    "symbol": "DLF",
+    "lot_size": 950,
+    "near_fut_symbol": "DLF26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.05,
+    "segment": "NFO"
+  },
+  "DMART": {
+    "symbol": "DMART",
+    "lot_size": 150,
+    "near_fut_symbol": "DMART26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "DRREDDY": {
+    "symbol": "DRREDDY",
+    "lot_size": 625,
+    "near_fut_symbol": "DRREDDY26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "EICHERMOT": {
+    "symbol": "EICHERMOT",
+    "lot_size": 100,
+    "near_fut_symbol": "EICHERMOT26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.5,
+    "segment": "NFO"
+  },
+  "ENRIN": {
+    "symbol": "ENRIN",
+    "lot_size": 175,
+    "near_fut_symbol": "ENRIN26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "ETERNAL": {
+    "symbol": "ETERNAL",
+    "lot_size": 2425,
+    "near_fut_symbol": "ETERNAL26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.05,
+    "segment": "NFO"
+  },
+  "FEDERALBNK": {
+    "symbol": "FEDERALBNK",
+    "lot_size": 2500,
+    "near_fut_symbol": "FEDERALBNK26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.05,
+    "segment": "NFO"
+  },
+  "FORCEMOT": {
+    "symbol": "FORCEMOT",
+    "lot_size": 25,
+    "near_fut_symbol": "FORCEMOT26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 5.0,
+    "segment": "NFO"
+  },
+  "FORTIS": {
+    "symbol": "FORTIS",
+    "lot_size": 775,
+    "near_fut_symbol": "FORTIS26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.05,
+    "segment": "NFO"
+  },
+  "GAIL": {
+    "symbol": "GAIL",
+    "lot_size": 3550,
+    "near_fut_symbol": "GAIL26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.01,
+    "segment": "NFO"
+  },
+  "GLENMARK": {
+    "symbol": "GLENMARK",
+    "lot_size": 375,
+    "near_fut_symbol": "GLENMARK26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "GMRAIRPORT": {
+    "symbol": "GMRAIRPORT",
+    "lot_size": 6975,
+    "near_fut_symbol": "GMRAIRPORT26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.01,
+    "segment": "NFO"
+  },
+  "GODFRYPHLP": {
+    "symbol": "GODFRYPHLP",
+    "lot_size": 275,
+    "near_fut_symbol": "GODFRYPHLP26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "GODREJCP": {
+    "symbol": "GODREJCP",
+    "lot_size": 500,
+    "near_fut_symbol": "GODREJCP26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.05,
+    "segment": "NFO"
+  },
+  "GODREJPROP": {
+    "symbol": "GODREJPROP",
+    "lot_size": 325,
+    "near_fut_symbol": "GODREJPROP26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "GRASIM": {
+    "symbol": "GRASIM",
+    "lot_size": 250,
+    "near_fut_symbol": "GRASIM26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "GVT&D": {
+    "symbol": "GVT&D",
+    "lot_size": 125,
+    "near_fut_symbol": "GVT&D26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "HAL": {
+    "symbol": "HAL",
+    "lot_size": 150,
+    "near_fut_symbol": "HAL26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.5,
+    "segment": "NFO"
+  },
+  "HAVELLS": {
+    "symbol": "HAVELLS",
+    "lot_size": 500,
+    "near_fut_symbol": "HAVELLS26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "HCLTECH": {
+    "symbol": "HCLTECH",
+    "lot_size": 400,
+    "near_fut_symbol": "HCLTECH26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "HDFCAMC": {
+    "symbol": "HDFCAMC",
+    "lot_size": 300,
+    "near_fut_symbol": "HDFCAMC26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "HDFCBANK": {
+    "symbol": "HDFCBANK",
+    "lot_size": 650,
+    "near_fut_symbol": "HDFCBANK26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.05,
+    "segment": "NFO"
+  },
+  "HDFCLIFE": {
+    "symbol": "HDFCLIFE",
+    "lot_size": 1100,
+    "near_fut_symbol": "HDFCLIFE26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.05,
+    "segment": "NFO"
+  },
+  "HEROMOTOCO": {
+    "symbol": "HEROMOTOCO",
+    "lot_size": 150,
+    "near_fut_symbol": "HEROMOTOCO26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.5,
+    "segment": "NFO"
+  },
+  "HINDALCO": {
+    "symbol": "HINDALCO",
+    "lot_size": 700,
+    "near_fut_symbol": "HINDALCO26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.05,
+    "segment": "NFO"
+  },
+  "HINDPETRO": {
+    "symbol": "HINDPETRO",
+    "lot_size": 2025,
+    "near_fut_symbol": "HINDPETRO26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.05,
+    "segment": "NFO"
+  },
+  "HINDUNILVR": {
+    "symbol": "HINDUNILVR",
+    "lot_size": 300,
+    "near_fut_symbol": "HINDUNILVR26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "HINDZINC": {
+    "symbol": "HINDZINC",
+    "lot_size": 1225,
+    "near_fut_symbol": "HINDZINC26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.05,
+    "segment": "NFO"
+  },
+  "HYUNDAI": {
+    "symbol": "HYUNDAI",
+    "lot_size": 275,
+    "near_fut_symbol": "HYUNDAI26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "ICICIBANK": {
+    "symbol": "ICICIBANK",
+    "lot_size": 700,
+    "near_fut_symbol": "ICICIBANK26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "ICICIGI": {
+    "symbol": "ICICIGI",
+    "lot_size": 325,
+    "near_fut_symbol": "ICICIGI26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "ICICILIFE": {
+    "symbol": "ICICILIFE",
+    "lot_size": 925,
+    "near_fut_symbol": "ICICILIFE26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.05,
+    "segment": "NFO"
+  },
+  "IDEA": {
+    "symbol": "IDEA",
+    "lot_size": 71475,
+    "near_fut_symbol": "IDEA26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.01,
+    "segment": "NFO"
+  },
+  "IDFCFIRSTB": {
+    "symbol": "IDFCFIRSTB",
+    "lot_size": 9275,
+    "near_fut_symbol": "IDFCFIRSTB26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.01,
+    "segment": "NFO"
+  },
+  "INDHOTEL": {
+    "symbol": "INDHOTEL",
+    "lot_size": 1000,
+    "near_fut_symbol": "INDHOTEL26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.05,
+    "segment": "NFO"
+  },
+  "INDIANB": {
+    "symbol": "INDIANB",
+    "lot_size": 1000,
+    "near_fut_symbol": "INDIANB26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.05,
+    "segment": "NFO"
+  },
+  "INDIGO": {
+    "symbol": "INDIGO",
+    "lot_size": 150,
+    "near_fut_symbol": "INDIGO26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.5,
+    "segment": "NFO"
+  },
+  "INDUSINDBK": {
+    "symbol": "INDUSINDBK",
+    "lot_size": 700,
+    "near_fut_symbol": "INDUSINDBK26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.05,
+    "segment": "NFO"
+  },
+  "INDUSTOWER": {
+    "symbol": "INDUSTOWER",
+    "lot_size": 1700,
+    "near_fut_symbol": "INDUSTOWER26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.05,
+    "segment": "NFO"
+  },
+  "INFY": {
+    "symbol": "INFY",
+    "lot_size": 400,
+    "near_fut_symbol": "INFY26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "INOXWIND": {
+    "symbol": "INOXWIND",
+    "lot_size": 6400,
+    "near_fut_symbol": "INOXWIND26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.01,
+    "segment": "NFO"
+  },
+  "IOC": {
+    "symbol": "IOC",
+    "lot_size": 4875,
+    "near_fut_symbol": "IOC26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.01,
+    "segment": "NFO"
+  },
+  "IRFC": {
+    "symbol": "IRFC",
+    "lot_size": 5425,
+    "near_fut_symbol": "IRFC26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.01,
+    "segment": "NFO"
+  },
+  "ITC": {
+    "symbol": "ITC",
+    "lot_size": 1725,
+    "near_fut_symbol": "ITC26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.05,
+    "segment": "NFO"
+  },
+  "JINDALSTEL": {
+    "symbol": "JINDALSTEL",
+    "lot_size": 625,
+    "near_fut_symbol": "JINDALSTEL26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "JIOFIN": {
+    "symbol": "JIOFIN",
+    "lot_size": 2350,
+    "near_fut_symbol": "JIOFIN26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.01,
+    "segment": "NFO"
+  },
+  "JSWENERGY": {
+    "symbol": "JSWENERGY",
+    "lot_size": 1075,
+    "near_fut_symbol": "JSWENERGY26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.05,
+    "segment": "NFO"
+  },
+  "JSWSTEEL": {
+    "symbol": "JSWSTEEL",
+    "lot_size": 675,
+    "near_fut_symbol": "JSWSTEEL26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "JUBLFOOD": {
+    "symbol": "JUBLFOOD",
+    "lot_size": 1250,
+    "near_fut_symbol": "JUBLFOOD26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.05,
+    "segment": "NFO"
+  },
+  "KALYANKJIL": {
+    "symbol": "KALYANKJIL",
+    "lot_size": 1350,
+    "near_fut_symbol": "KALYANKJIL26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.05,
+    "segment": "NFO"
+  },
+  "KARURVYSYA": {
+    "symbol": "KARURVYSYA",
+    "lot_size": 1550,
+    "near_fut_symbol": "KARURVYSYA26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.05,
+    "segment": "NFO"
+  },
+  "KAYNES": {
+    "symbol": "KAYNES",
+    "lot_size": 150,
+    "near_fut_symbol": "KAYNES26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "KEI": {
+    "symbol": "KEI",
+    "lot_size": 175,
+    "near_fut_symbol": "KEI26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "KFINTECH": {
+    "symbol": "KFINTECH",
+    "lot_size": 575,
+    "near_fut_symbol": "KFINTECH26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.05,
+    "segment": "NFO"
+  },
+  "KOTAKBANK": {
+    "symbol": "KOTAKBANK",
+    "lot_size": 2000,
+    "near_fut_symbol": "KOTAKBANK26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.05,
+    "segment": "NFO"
+  },
+  "KPITTECH": {
+    "symbol": "KPITTECH",
+    "lot_size": 775,
+    "near_fut_symbol": "KPITTECH26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.05,
+    "segment": "NFO"
+  },
+  "LAURUSLABS": {
+    "symbol": "LAURUSLABS",
+    "lot_size": 425,
+    "near_fut_symbol": "LAURUSLABS26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "LICHSGFIN": {
+    "symbol": "LICHSGFIN",
+    "lot_size": 1000,
+    "near_fut_symbol": "LICHSGFIN26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.05,
+    "segment": "NFO"
+  },
+  "LICI": {
+    "symbol": "LICI",
+    "lot_size": 1400,
+    "near_fut_symbol": "LICI26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.05,
+    "segment": "NFO"
+  },
+  "LODHA": {
+    "symbol": "LODHA",
+    "lot_size": 625,
+    "near_fut_symbol": "LODHA26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "LT": {
+    "symbol": "LT",
+    "lot_size": 175,
+    "near_fut_symbol": "LT26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "LTF": {
+    "symbol": "LTF",
+    "lot_size": 2250,
+    "near_fut_symbol": "LTF26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.05,
+    "segment": "NFO"
+  },
+  "LTM": {
+    "symbol": "LTM",
+    "lot_size": 150,
+    "near_fut_symbol": "LTM26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "LUPIN": {
+    "symbol": "LUPIN",
+    "lot_size": 425,
+    "near_fut_symbol": "LUPIN26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "M&M": {
+    "symbol": "M&M",
+    "lot_size": 200,
+    "near_fut_symbol": "M&M26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "MAHABANK": {
+    "symbol": "MAHABANK",
+    "lot_size": 6500,
+    "near_fut_symbol": "MAHABANK26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.01,
+    "segment": "NFO"
+  },
+  "MANAPPURAM": {
+    "symbol": "MANAPPURAM",
+    "lot_size": 3000,
+    "near_fut_symbol": "MANAPPURAM26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.05,
+    "segment": "NFO"
+  },
+  "MANKIND": {
+    "symbol": "MANKIND",
+    "lot_size": 250,
+    "near_fut_symbol": "MANKIND26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "MARICO": {
+    "symbol": "MARICO",
+    "lot_size": 1200,
+    "near_fut_symbol": "MARICO26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.05,
+    "segment": "NFO"
+  },
+  "MARUTI": {
+    "symbol": "MARUTI",
+    "lot_size": 50,
+    "near_fut_symbol": "MARUTI26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 1.0,
+    "segment": "NFO"
+  },
+  "MAXHEALTH": {
+    "symbol": "MAXHEALTH",
+    "lot_size": 525,
+    "near_fut_symbol": "MAXHEALTH26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "MAZDOCK": {
+    "symbol": "MAZDOCK",
+    "lot_size": 225,
+    "near_fut_symbol": "MAZDOCK26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "MCX": {
+    "symbol": "MCX",
+    "lot_size": 225,
+    "near_fut_symbol": "MCX26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "MFSL": {
+    "symbol": "MFSL",
+    "lot_size": 400,
+    "near_fut_symbol": "MFSL26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "MOTHERSON": {
+    "symbol": "MOTHERSON",
+    "lot_size": 6150,
+    "near_fut_symbol": "MOTHERSON26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.01,
+    "segment": "NFO"
+  },
+  "MOTILALOFS": {
+    "symbol": "MOTILALOFS",
+    "lot_size": 775,
+    "near_fut_symbol": "MOTILALOFS26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "MPHASIS": {
+    "symbol": "MPHASIS",
+    "lot_size": 275,
+    "near_fut_symbol": "MPHASIS26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "MUTHOOTFIN": {
+    "symbol": "MUTHOOTFIN",
+    "lot_size": 275,
+    "near_fut_symbol": "MUTHOOTFIN26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "NAM-INDIA": {
+    "symbol": "NAM-INDIA",
+    "lot_size": 625,
+    "near_fut_symbol": "NAM-INDIA26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.05,
+    "segment": "NFO"
+  },
+  "NATIONALUM": {
+    "symbol": "NATIONALUM",
+    "lot_size": 1875,
+    "near_fut_symbol": "NATIONALUM26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.05,
+    "segment": "NFO"
+  },
+  "NAUKRI": {
+    "symbol": "NAUKRI",
+    "lot_size": 550,
+    "near_fut_symbol": "NAUKRI26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "NAVINFLUOR": {
+    "symbol": "NAVINFLUOR",
+    "lot_size": 75,
+    "near_fut_symbol": "NAVINFLUOR26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 1.0,
+    "segment": "NFO"
+  },
+  "NBCC": {
+    "symbol": "NBCC",
+    "lot_size": 6500,
+    "near_fut_symbol": "NBCC26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.01,
+    "segment": "NFO"
+  },
+  "NESTLEIND": {
+    "symbol": "NESTLEIND",
+    "lot_size": 500,
+    "near_fut_symbol": "NESTLEIND26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "NHPC": {
+    "symbol": "NHPC",
+    "lot_size": 6950,
+    "near_fut_symbol": "NHPC26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.01,
+    "segment": "NFO"
+  },
+  "NIFTYFPI": {
+    "symbol": "NIFTYFPI",
+    "lot_size": 1100,
+    "near_fut_symbol": "NIFTYFPI26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.05,
+    "segment": "NFO"
+  },
+  "NMDC": {
+    "symbol": "NMDC",
+    "lot_size": 6750,
+    "near_fut_symbol": "NMDC26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.01,
+    "segment": "NFO"
+  },
+  "NTPC": {
+    "symbol": "NTPC",
+    "lot_size": 1500,
+    "near_fut_symbol": "NTPC26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.05,
+    "segment": "NFO"
+  },
+  "NYKAA": {
+    "symbol": "NYKAA",
+    "lot_size": 3125,
+    "near_fut_symbol": "NYKAA26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.05,
+    "segment": "NFO"
+  },
+  "OBEROIRLTY": {
+    "symbol": "OBEROIRLTY",
+    "lot_size": 350,
+    "near_fut_symbol": "OBEROIRLTY26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "OFSS": {
+    "symbol": "OFSS",
+    "lot_size": 50,
+    "near_fut_symbol": "OFSS26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.5,
+    "segment": "NFO"
+  },
+  "OIL": {
+    "symbol": "OIL",
+    "lot_size": 1400,
+    "near_fut_symbol": "OIL26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.05,
+    "segment": "NFO"
+  },
+  "ONGC": {
+    "symbol": "ONGC",
+    "lot_size": 2250,
+    "near_fut_symbol": "ONGC26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.01,
+    "segment": "NFO"
+  },
+  "PAGEIND": {
+    "symbol": "PAGEIND",
+    "lot_size": 20,
+    "near_fut_symbol": "PAGEIND26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 5.0,
+    "segment": "NFO"
+  },
+  "PATANJALI": {
+    "symbol": "PATANJALI",
+    "lot_size": 1075,
+    "near_fut_symbol": "PATANJALI26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.05,
+    "segment": "NFO"
+  },
+  "PAYTM": {
+    "symbol": "PAYTM",
+    "lot_size": 725,
+    "near_fut_symbol": "PAYTM26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "PERSISTENT": {
+    "symbol": "PERSISTENT",
+    "lot_size": 125,
+    "near_fut_symbol": "PERSISTENT26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.5,
+    "segment": "NFO"
+  },
+  "PETRONET": {
+    "symbol": "PETRONET",
+    "lot_size": 1900,
+    "near_fut_symbol": "PETRONET26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.05,
+    "segment": "NFO"
+  },
+  "PFC": {
+    "symbol": "PFC",
+    "lot_size": 1300,
+    "near_fut_symbol": "PFC26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.05,
+    "segment": "NFO"
+  },
+  "PGEL": {
+    "symbol": "PGEL",
+    "lot_size": 950,
+    "near_fut_symbol": "PGEL26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.05,
+    "segment": "NFO"
+  },
+  "PHOENIXLTD": {
+    "symbol": "PHOENIXLTD",
+    "lot_size": 350,
+    "near_fut_symbol": "PHOENIXLTD26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "PIDILITIND": {
+    "symbol": "PIDILITIND",
+    "lot_size": 500,
+    "near_fut_symbol": "PIDILITIND26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "PIIND": {
+    "symbol": "PIIND",
+    "lot_size": 175,
+    "near_fut_symbol": "PIIND26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "PNB": {
+    "symbol": "PNB",
+    "lot_size": 8000,
+    "near_fut_symbol": "PNB26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.01,
+    "segment": "NFO"
+  },
+  "PNBHOUSING": {
+    "symbol": "PNBHOUSING",
+    "lot_size": 650,
+    "near_fut_symbol": "PNBHOUSING26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "POLICYBZR": {
+    "symbol": "POLICYBZR",
+    "lot_size": 350,
+    "near_fut_symbol": "POLICYBZR26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "POLYCAB": {
+    "symbol": "POLYCAB",
+    "lot_size": 125,
+    "near_fut_symbol": "POLYCAB26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.5,
+    "segment": "NFO"
+  },
+  "POWERGRID": {
+    "symbol": "POWERGRID",
+    "lot_size": 1900,
+    "near_fut_symbol": "POWERGRID26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.05,
+    "segment": "NFO"
+  },
+  "POWERINDIA": {
+    "symbol": "POWERINDIA",
+    "lot_size": 25,
+    "near_fut_symbol": "POWERINDIA26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 5.0,
+    "segment": "NFO"
+  },
+  "PREMIERENE": {
+    "symbol": "PREMIERENE",
+    "lot_size": 650,
+    "near_fut_symbol": "PREMIERENE26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.05,
+    "segment": "NFO"
+  },
+  "PRESTIGE": {
+    "symbol": "PRESTIGE",
+    "lot_size": 450,
+    "near_fut_symbol": "PRESTIGE26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "RADICO": {
+    "symbol": "RADICO",
+    "lot_size": 150,
+    "near_fut_symbol": "RADICO26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "RBLBANK": {
+    "symbol": "RBLBANK",
+    "lot_size": 3175,
+    "near_fut_symbol": "RBLBANK26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.05,
+    "segment": "NFO"
+  },
+  "RECLTD": {
+    "symbol": "RECLTD",
+    "lot_size": 1575,
+    "near_fut_symbol": "RECLTD26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.05,
+    "segment": "NFO"
+  },
+  "RELIANCE": {
+    "symbol": "RELIANCE",
+    "lot_size": 500,
+    "near_fut_symbol": "RELIANCE26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "RVNL": {
+    "symbol": "RVNL",
+    "lot_size": 1925,
+    "near_fut_symbol": "RVNL26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.01,
+    "segment": "NFO"
+  },
+  "SAGILITY": {
+    "symbol": "SAGILITY",
+    "lot_size": 12000,
+    "near_fut_symbol": "SAGILITY26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.01,
+    "segment": "NFO"
+  },
+  "SAIL": {
+    "symbol": "SAIL",
+    "lot_size": 4700,
+    "near_fut_symbol": "SAIL26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.01,
+    "segment": "NFO"
+  },
+  "SBICARD": {
+    "symbol": "SBICARD",
+    "lot_size": 800,
+    "near_fut_symbol": "SBICARD26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.05,
+    "segment": "NFO"
+  },
+  "SBILIFE": {
+    "symbol": "SBILIFE",
+    "lot_size": 375,
+    "near_fut_symbol": "SBILIFE26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "SBIN": {
+    "symbol": "SBIN",
+    "lot_size": 750,
+    "near_fut_symbol": "SBIN26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "SHREECEM": {
+    "symbol": "SHREECEM",
+    "lot_size": 25,
+    "near_fut_symbol": "SHREECEM26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 5.0,
+    "segment": "NFO"
+  },
+  "SHRIRAMFIN": {
+    "symbol": "SHRIRAMFIN",
+    "lot_size": 825,
+    "near_fut_symbol": "SHRIRAMFIN26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.05,
+    "segment": "NFO"
+  },
+  "SIEMENS": {
+    "symbol": "SIEMENS",
+    "lot_size": 175,
+    "near_fut_symbol": "SIEMENS26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "SOLARINDS": {
+    "symbol": "SOLARINDS",
+    "lot_size": 25,
+    "near_fut_symbol": "SOLARINDS26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 5.0,
+    "segment": "NFO"
+  },
+  "SONACOMS": {
+    "symbol": "SONACOMS",
+    "lot_size": 1225,
+    "near_fut_symbol": "SONACOMS26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.05,
+    "segment": "NFO"
+  },
+  "SRF": {
+    "symbol": "SRF",
+    "lot_size": 200,
+    "near_fut_symbol": "SRF26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "SUNPHARMA": {
+    "symbol": "SUNPHARMA",
+    "lot_size": 350,
+    "near_fut_symbol": "SUNPHARMA26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "SUPREMEIND": {
+    "symbol": "SUPREMEIND",
+    "lot_size": 175,
+    "near_fut_symbol": "SUPREMEIND26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "SUZLON": {
+    "symbol": "SUZLON",
+    "lot_size": 12700,
+    "near_fut_symbol": "SUZLON26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.01,
+    "segment": "NFO"
+  },
+  "SWIGGY": {
+    "symbol": "SWIGGY",
+    "lot_size": 1825,
+    "near_fut_symbol": "SWIGGY26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.01,
+    "segment": "NFO"
+  },
+  "SYRMA": {
+    "symbol": "SYRMA",
+    "lot_size": 325,
+    "near_fut_symbol": "SYRMA26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "TATACONSUM": {
+    "symbol": "TATACONSUM",
+    "lot_size": 550,
+    "near_fut_symbol": "TATACONSUM26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "TATAELXSI": {
+    "symbol": "TATAELXSI",
+    "lot_size": 125,
+    "near_fut_symbol": "TATAELXSI26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "TATAPOWER": {
+    "symbol": "TATAPOWER",
+    "lot_size": 1450,
+    "near_fut_symbol": "TATAPOWER26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.05,
+    "segment": "NFO"
+  },
+  "TATASTEEL": {
+    "symbol": "TATASTEEL",
+    "lot_size": 2750,
+    "near_fut_symbol": "TATASTEEL26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.01,
+    "segment": "NFO"
+  },
+  "TCS": {
+    "symbol": "TCS",
+    "lot_size": 225,
+    "near_fut_symbol": "TCS26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "TECHM": {
+    "symbol": "TECHM",
+    "lot_size": 1200,
+    "near_fut_symbol": "TECHM26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.05,
+    "segment": "NFO"
+  },
+  "TIINDIA": {
+    "symbol": "TIINDIA",
+    "lot_size": 200,
+    "near_fut_symbol": "TIINDIA26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "TITAN": {
+    "symbol": "TITAN",
+    "lot_size": 175,
+    "near_fut_symbol": "TITAN26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "TMPV": {
+    "symbol": "TMPV",
+    "lot_size": 1600,
+    "near_fut_symbol": "TMPV26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.05,
+    "segment": "NFO"
+  },
+  "TORNTPHARM": {
+    "symbol": "TORNTPHARM",
+    "lot_size": 125,
+    "near_fut_symbol": "TORNTPHARM26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.5,
+    "segment": "NFO"
+  },
+  "TRENT": {
+    "symbol": "TRENT",
+    "lot_size": 225,
+    "near_fut_symbol": "TRENT26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "TVSMOTOR": {
+    "symbol": "TVSMOTOR",
+    "lot_size": 175,
+    "near_fut_symbol": "TVSMOTOR26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "UJJIVANSFB": {
+    "symbol": "UJJIVANSFB",
+    "lot_size": 8000,
+    "near_fut_symbol": "UJJIVANSFB26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.01,
+    "segment": "NFO"
+  },
+  "ULTRACEMCO": {
+    "symbol": "ULTRACEMCO",
+    "lot_size": 50,
+    "near_fut_symbol": "ULTRACEMCO26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 1.0,
+    "segment": "NFO"
+  },
+  "UNIONBANK": {
+    "symbol": "UNIONBANK",
+    "lot_size": 4425,
+    "near_fut_symbol": "UNIONBANK26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.01,
+    "segment": "NFO"
+  },
+  "UNITDSPR": {
+    "symbol": "UNITDSPR",
+    "lot_size": 400,
+    "near_fut_symbol": "UNITDSPR26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "UNOMINDA": {
+    "symbol": "UNOMINDA",
+    "lot_size": 550,
+    "near_fut_symbol": "UNOMINDA26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "UPL": {
+    "symbol": "UPL",
+    "lot_size": 1355,
+    "near_fut_symbol": "UPL26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.05,
+    "segment": "NFO"
+  },
+  "VBL": {
+    "symbol": "VBL",
+    "lot_size": 1275,
+    "near_fut_symbol": "VBL26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.05,
+    "segment": "NFO"
+  },
+  "VEDL": {
+    "symbol": "VEDL",
+    "lot_size": 1150,
+    "near_fut_symbol": "VEDL26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.01,
+    "segment": "NFO"
+  },
+  "VMM": {
+    "symbol": "VMM",
+    "lot_size": 4850,
+    "near_fut_symbol": "VMM26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.01,
+    "segment": "NFO"
+  },
+  "VOLTAS": {
+    "symbol": "VOLTAS",
+    "lot_size": 375,
+    "near_fut_symbol": "VOLTAS26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "WAAREEENER": {
+    "symbol": "WAAREEENER",
+    "lot_size": 175,
+    "near_fut_symbol": "WAAREEENER26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  },
+  "WIPRO": {
+    "symbol": "WIPRO",
+    "lot_size": 3000,
+    "near_fut_symbol": "WIPRO26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.01,
+    "segment": "NFO"
+  },
+  "YESBANK": {
+    "symbol": "YESBANK",
+    "lot_size": 31100,
+    "near_fut_symbol": "YESBANK26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.01,
+    "segment": "NFO"
+  },
+  "ZYDUSLIFE": {
+    "symbol": "ZYDUSLIFE",
+    "lot_size": 450,
+    "near_fut_symbol": "ZYDUSLIFE26DECFUT",
+    "near_expiry": "2026-12-29",
+    "tick_size": 0.1,
+    "segment": "NFO"
+  }
+}

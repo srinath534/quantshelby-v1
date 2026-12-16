@@ -8,7 +8,7 @@ audited fundamentals. Measures actual fetch latency and flags stale/missing data
 
 from __future__ import annotations
 
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ThreadPoolExecutor, as_completed, wait, FIRST_COMPLETED
 from datetime import datetime, timedelta, timezone
 import logging
 import math
@@ -23,6 +23,7 @@ from bs4 import BeautifulSoup
 import numpy as np
 import pandas as pd
 import requests
+from requests.adapters import HTTPAdapter
 
 from fno_universe import FNO_STOCKS_218
 
@@ -40,6 +41,7 @@ LIQUID_LEADERS: list[str] = [
 ]
 
 SECTOR_UNIVERSES: dict[str, list[str]] = {
+    "NSE F&O 218": FNO_STOCKS_218,
     "NSE F&O 210+": FNO_STOCKS_218,
     "NIFTY 50 LEADERS": LIQUID_LEADERS[:25],
     "IT": ["TCS", "INFY", "HCLTECH", "WIPRO", "TECHM", "LTIM", "PERSISTENT", "COFORGE"],
@@ -265,6 +267,22 @@ class TTLCache:
         with self._lock:
             self._store[key] = (now, now + ttl, value)
 
+    def get_swr(self, key: str, max_stale_sec: float = 180.0) -> tuple[Any, float, bool]:
+        """Returns (value, age_sec, is_fresh). Allows serving warm data instantly while refreshing in background."""
+        now = time.time()
+        with self._lock:
+            item = self._store.get(key)
+            if not item:
+                return None, 0.0, False
+            ts, exp, val = item
+            age = round(now - ts, 2)
+            if now <= exp:
+                return val, age, True
+            if (now - ts) <= max_stale_sec:
+                return val, age, False
+            self._store.pop(key, None)
+            return None, 0.0, False
+
     def clear(self, prefix: str = ""):
         with self._lock:
             if not prefix:
@@ -324,7 +342,15 @@ class NSELiveEngine:
                 "Accept-Encoding": "gzip, deflate",
             })
 
+        self._swr_inflight: set[str] = set()
+        self._swr_lock = threading.Lock()
         self.web_session = requests.Session()
+        _adapter = HTTPAdapter(pool_connections=32, pool_maxsize=32, max_retries=0)
+        self.web_session.mount("https://", _adapter)
+        self.web_session.mount("http://", _adapter)
+        if not self.using_curl_cffi:
+            self.session.mount("https://", _adapter)
+            self.session.mount("http://", _adapter)
         self.web_session.headers.update({
             "User-Agent": (
                 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
@@ -347,11 +373,11 @@ class NSELiveEngine:
                 hdr = dict(self._HTML_HEADERS)
                 if not self.using_curl_cffi:
                     hdr["Accept-Encoding"] = "gzip, deflate"
-                r1 = self.session.get(self.BASE_URL, headers=hdr, timeout=self.timeout)
+                r1 = self.session.get(self.BASE_URL, headers=hdr, timeout=min(self.timeout, 6))
                 r2 = self.session.get(
                     f"{self.BASE_URL}/option-chain",
                     headers={**hdr, "Referer": f"{self.BASE_URL}/"},
-                    timeout=self.timeout,
+                    timeout=min(self.timeout, 6),
                 )
                 if r1.status_code == 200 or r2.status_code == 200:
                     self._cookies_primed_at = time.time()
@@ -361,6 +387,37 @@ class NSELiveEngine:
             except Exception as exc:
                 self.last_error = f"NSE cookie prime failed: {exc}"
                 logger.warning(self.last_error)
+
+
+    def _bg_refresh(self, key: str, fn):
+        with self._swr_lock:
+            if key in self._swr_inflight:
+                return
+            self._swr_inflight.add(key)
+
+        def _worker():
+            try:
+                fn()
+            except Exception:
+                pass
+            finally:
+                with self._swr_lock:
+                    self._swr_inflight.discard(key)
+
+        threading.Thread(target=_worker, daemon=True).start()
+
+    def prewarm_async(self):
+        """Non-blocking startup pre-warmer: primes cookies, macro ribbon, and 218 F&O bulk snapshot."""
+        def _warm():
+            try:
+                self._prime_cookies()
+                with ThreadPoolExecutor(max_workers=3) as ex:
+                    ex.submit(self.get_macro_ribbon)
+                    ex.submit(self.get_universe_snapshot, "SECURITIES IN F&O")
+                    ex.submit(self.get_equity_quote, "RELIANCE", False)
+            except Exception:
+                pass
+        threading.Thread(target=_warm, daemon=True).start()
 
     def get_json(
         self,
@@ -384,31 +441,33 @@ class NSELiveEngine:
             req_headers["Accept-Encoding"] = "gzip, deflate"
 
         for attempt in range(retries):
-            with self._sem:
-                try:
+            need_reprime = False
+            try:
+                with self._sem:
                     resp = self.session.get(url, params=params, headers=req_headers, timeout=self.timeout)
-                    elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
-                    if resp.status_code == 200:
-                        try:
-                            return resp.json(), elapsed_ms
-                        except ValueError as jerr:
-                            self.last_error = f"{path} invalid JSON: {jerr}"
-                            return None, elapsed_ms
-                    self.last_error = f"{path} -> HTTP {resp.status_code}"
-                    if resp.status_code in (401, 403, 429) and attempt + 1 >= retries:
-                        self._nse_blocked_until = time.time() + 180.0
-                    if resp.status_code in (401, 403, 429, 502, 503) and attempt + 1 < retries:
-                        self._prime_cookies(force=True)
-                        time.sleep(0.25)
-                        continue
+                elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+                if resp.status_code == 200:
+                    try:
+                        return resp.json(), elapsed_ms
+                    except ValueError as jerr:
+                        self.last_error = f"{path} invalid JSON: {jerr}"
+                        return None, elapsed_ms
+                self.last_error = f"{path} -> HTTP {resp.status_code}"
+                if resp.status_code in (401, 403, 429) and attempt + 1 >= retries:
+                    self._nse_blocked_until = time.time() + 25.0
+                if resp.status_code in (401, 403, 429, 502, 503) and attempt + 1 < retries:
+                    need_reprime = True
+                else:
                     return None, elapsed_ms
-                except Exception as exc:
-                    self.last_error = f"{path} -> {exc}"
-                    if attempt + 1 < retries:
-                        self._prime_cookies(force=True)
-                        time.sleep(0.45 * (2 ** attempt))
-                    else:
-                        return None, round((time.perf_counter() - t0) * 1000.0, 2)
+            except Exception as exc:
+                self.last_error = f"{path} -> {exc}"
+                if attempt + 1 < retries:
+                    need_reprime = True
+                else:
+                    return None, round((time.perf_counter() - t0) * 1000.0, 2)
+            if need_reprime:
+                self._prime_cookies(force=True)
+                time.sleep(0.25 * (attempt + 1))
         return None, round((time.perf_counter() - t0) * 1000.0, 2)
 
     # ------------------------------------------------------------------
@@ -656,14 +715,37 @@ class NSELiveEngine:
                 self.last_error = f"NSE Cash Live Feed: {exc}"
                 return None
 
-        # Race Official NSE Direct and Fast NSE Cash Live in parallel; prefer Official NSE Direct when both succeed
+        # True low-latency race: return as soon as the fastest live feed answers
+        # (gives Official NSE Direct a brief 0.35s preference window if Cash Live wins first)
         quote = None
-        with ThreadPoolExecutor(max_workers=2) as ex:
-            f_cash = ex.submit(_fetch_nse_cash_live)
-            f_nse = ex.submit(_fetch_nse_direct)
-            q_nse = f_nse.result()
-            q_cash = f_cash.result()
-            quote = q_nse or q_cash
+        ex_pool = ThreadPoolExecutor(max_workers=2)
+        try:
+            f_cash = ex_pool.submit(_fetch_nse_cash_live)
+            f_nse = ex_pool.submit(_fetch_nse_direct)
+            done, pending = wait([f_cash, f_nse], timeout=3.5, return_when=FIRST_COMPLETED)
+            q_nse = f_nse.result() if f_nse in done else None
+            q_cash = f_cash.result() if f_cash in done else None
+            if q_nse is not None:
+                quote = q_nse
+            elif q_cash is not None:
+                # Give Official NSE Direct max 0.35s extra to finish if it is almost done
+                if f_nse in pending:
+                    done2, _ = wait([f_nse], timeout=0.35)
+                    if f_nse in done2 and f_nse.result() is not None:
+                        quote = f_nse.result()
+                if quote is None:
+                    quote = q_cash
+            else:
+                # First finished returned None; wait briefly for the other
+                if pending:
+                    done2, _ = wait(list(pending), timeout=2.5)
+                    for fut in done2:
+                        val = fut.result()
+                        if val is not None:
+                            quote = val
+                            break
+        finally:
+            ex_pool.shutdown(wait=False, cancel_futures=True)
 
         # Tier 3: Strict Google Finance primary hero parser (never grabs sidebar tickers)
         if quote is None:
@@ -704,7 +786,7 @@ class NSELiveEngine:
         quote["cache_hit"] = False
         quote["cache_age_sec"] = 0.0
         quote["is_stale"] = quote.get("exchange_age_sec", 0.0) > stale_threshold_sec and get_nse_market_status()["is_open"]
-        self.cache.set(cache_key, quote, ttl=0.8)
+        self.cache.set(cache_key, quote, ttl=2.5)
         return quote
 
     # ------------------------------------------------------------------
@@ -769,10 +851,13 @@ class NSELiveEngine:
             }
         return None
 
-    def get_macro_ribbon(self) -> dict[str, Any]:
-        cached, age = self.cache.get("macro_ribbon")
-        if cached is not None:
-            return {**cached, "cache_hit": True, "cache_age_sec": age}
+    def get_macro_ribbon(self, _bypass_swr: bool = False) -> dict[str, Any]:
+        if not _bypass_swr:
+            cached, age, is_fresh = self.cache.get_swr("macro_ribbon", max_stale_sec=180.0)
+            if cached is not None:
+                if not is_fresh:
+                    self._bg_refresh("macro_ribbon", lambda: self.get_macro_ribbon(_bypass_swr=True))
+                return {**cached, "cache_hit": True, "cache_age_sec": age}
 
         t0 = time.perf_counter()
         indices: dict[str, dict[str, Any]] = {}
@@ -780,8 +865,12 @@ class NSELiveEngine:
         top_gainers: list[dict[str, Any]] = []
         top_losers: list[dict[str, Any]] = []
 
-        # Tier 1: Official NSE allIndices
-        data, _ = self.get_json("/api/allIndices", referer=f"{self.BASE_URL}/market-data/live-market-indices", retries=1)
+        # Tier 1 + NIFTY 50 movers fetched concurrently to halve macro latency
+        with ThreadPoolExecutor(max_workers=2) as _mex:
+            _f_all = _mex.submit(self.get_json, "/api/allIndices", None, f"{self.BASE_URL}/market-data/live-market-indices", 1)
+            _f_n50 = _mex.submit(self.get_universe_snapshot, "NIFTY 50", False)
+            data, _ = _f_all.result()
+            _prefetched_n50 = _f_n50.result()
         target_map = {
             "NIFTY 50": "NIFTY 50",
             "NIFTY BANK": "BANKNIFTY",
@@ -832,7 +921,7 @@ class NSELiveEngine:
                         indices[res["name"]] = res
 
         # Top Gainers & Losers from live NIFTY 50 snapshot
-        snap_df, _ = self.get_universe_snapshot("NIFTY 50")
+        snap_df, _ = _prefetched_n50 if (_prefetched_n50 and _prefetched_n50[0] is not None and not _prefetched_n50[0].empty) else self.get_universe_snapshot("NIFTY 50")
         if snap_df is not None and not snap_df.empty and "pChange" in snap_df.columns:
             valid = snap_df.dropna(subset=["ltp", "pChange"]).copy()
             if not valid.empty:
@@ -905,7 +994,7 @@ class NSELiveEngine:
         df = clean_ohlcv(df)
         elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
         if not df.empty:
-            self.cache.set(cache_key, (df, src), ttl=120.0)
+            self.cache.set(cache_key, (df, src), ttl=300.0)
         return df, elapsed_ms, src
 
     def _fetch_equity_ohlcv(self, sym: str, days: int) -> pd.DataFrame:
@@ -964,7 +1053,7 @@ class NSELiveEngine:
                 f"https://groww.in/v1/api/charting_service/v2/chart/exchange/NSE/segment/CASH/{quote_plus(sym)}"
                 f"?endTimeInMillis={end_ms}&intervalInMinutes=1440&startTimeInMillis={start_ms}"
             )
-            r = self.web_session.get(url, timeout=8)
+            r = self.web_session.get(url, timeout=5)
             if r.status_code == 200:
                 candles = (r.json() or {}).get("candles") or []
                 parsed = []
@@ -1112,13 +1201,17 @@ class NSELiveEngine:
     # ------------------------------------------------------------------
     # UNIVERSE SNAPSHOT (BULK NSE + CONTROLLED 12-THREAD 40-LEADER FALLBACK)
     # ------------------------------------------------------------------
-    def get_universe_snapshot(self, index_name: str = "NSE F&O 210+") -> tuple[pd.DataFrame, str]:
+    def get_universe_snapshot(self, index_name: str = "NSE F&O 218", allow_fallback: bool = True, _bypass_swr: bool = False) -> tuple[pd.DataFrame, str]:
         req_upper = index_name.strip().upper()
-        nse_index = "SECURITIES IN F&O" if req_upper in ("NSE F&O 210+", "F&O", "FNO", "NSE F&O", "SECURITIES IN F&O") else index_name
+        nse_index = "SECURITIES IN F&O" if req_upper in ("NSE F&O 218", "NSE F&O 210+", "F&O", "FNO", "NSE F&O", "SECURITIES IN F&O") else index_name
         cache_key = f"snap:{nse_index}"
-        cached, _ = self.cache.get(cache_key)
-        if cached is not None:
-            return cached[0].copy(), f"{cached[1]} (Cached)"
+        if not _bypass_swr:
+            cached, age, is_fresh = self.cache.get_swr(cache_key, max_stale_sec=240.0)
+            if cached is not None:
+                if not is_fresh:
+                    self._bg_refresh(cache_key, lambda: self.get_universe_snapshot(index_name, allow_fallback=False, _bypass_swr=True))
+                tag = "Cached" if is_fresh else f"Refreshing ({age:.0f}s)"
+                return cached[0].copy(), f"{cached[1]} ({tag})"
 
         data, _ = self.get_json(
             "/api/equity-stockIndices",
@@ -1152,8 +1245,11 @@ class NSELiveEngine:
             if rows:
                 df = pd.DataFrame(rows)
                 src = f"NSE Bulk Snapshot ({nse_index}, {len(df)} stocks)"
-                self.cache.set(cache_key, (df, src), ttl=25.0)
+                self.cache.set(cache_key, (df, src), ttl=35.0)
                 return df, src
+
+        if not allow_fallback:
+            return pd.DataFrame(), f"Bulk snapshot unavailable ({nse_index})"
 
         # Controlled 12-thread fallback for up to 40 liquid NSE leaders
         def _pull_one(sym_u: str):
@@ -1185,7 +1281,7 @@ class NSELiveEngine:
         df = pd.DataFrame(fallback_rows)
         src = f"Controlled 12-Thread Live Fallback ({len(df)} NSE Leaders)"
         if not df.empty:
-            self.cache.set(cache_key, (df, src), ttl=25.0)
+            self.cache.set(cache_key, (df, src), ttl=35.0)
         return df, src
 
     # ------------------------------------------------------------------
