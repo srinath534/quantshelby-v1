@@ -2,13 +2,13 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>QUANTSHELBY — Est. 1919 • NSE Quantitative Terminal</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
   <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
-  <link rel="stylesheet" href="/static/styles.css" />
+  <link rel="stylesheet" href="/static/styles.css?v=3.3" />
 </head>
 <body>
   <div class="app-frame" id="workspace-shell">
@@ -36,6 +36,7 @@
         <span>NSE Live • Paper Mode</span>
       </div>
     </aside>
+    <div id="mobile-nav-backdrop" class="mobile-nav-backdrop"></div>
 
     <!-- ================= RIGHT WORKSPACE COLUMN ================= -->
     <div class="workspace-col">
@@ -82,6 +83,7 @@
         <button class="tab-btn" data-tab="scr"><span class="tab-num">8. SCR</span><span class="tab-sub">Fundamentals</span></button>
         <button class="tab-btn" data-tab="rsk"><span class="tab-num">9. RSK</span><span class="tab-sub">Risk &amp; DuPont</span></button>
         <button class="tab-btn" data-tab="por"><span class="tab-num">10. POR</span><span class="tab-sub">Portfolio</span></button>
+        <button class="tab-btn" data-tab="fno"><span class="tab-num">11. F&amp;O</span><span class="tab-sub">218 F&amp;O Desk</span></button>
       </nav>
 
       <main class="main">
@@ -248,7 +250,7 @@
               <select id="ai-universe">
                 <option value="NIFTY 50">NIFTY 50</option>
                 <option value="NIFTY 100">NIFTY 100</option>
-                <option value="NSE F&O 210+" selected>NSE F&amp;O 210+ (Full F&amp;O)</option>
+                <option value="NSE F&O 218" selected>F&amp;O 218 (All 218 F&amp;O)</option>
                 <option value="NIFTY 500">NIFTY 500</option>
                 <option value="NIFTY TOTAL MARKET">NIFTY TOTAL MARKET</option>
               </select>
@@ -258,6 +260,8 @@
                 <option value="10">10</option>
                 <option value="15" selected>15</option>
                 <option value="20">20</option>
+                <option value="50">50</option>
+                <option value="218">ALL (218)</option>
               </select>
             </label>
             <label style="cursor:pointer;"><input type="checkbox" id="ai-deep-ml" /> Walk-Forward ML</label>
@@ -376,7 +380,7 @@
           <div class="ctrl-bar">
             <label>Sector / Universe:
               <select id="blk-sector">
-                <option value="NSE F&O 210+">NSE F&amp;O 210+ (Full F&amp;O)</option>
+                <option value="NSE F&O 218">F&amp;O 218 (All 218 F&amp;O)</option>
                 <option value="NIFTY 50 LEADERS">NIFTY 50 LEADERS</option>
                 <option value="IT">IT</option>
                 <option value="BANKING">BANKING</option>
@@ -548,6 +552,72 @@
             </div>
           </div>
         </section>
+
+        <!-- ==================== TAB 11: F&O 218 FULL DERIVATIVES UNIVERSE DESK ==================== -->
+        <section id="panel-fno" class="tab-panel">
+          <div class="ctrl-bar">
+            <div class="seg-tabs" id="fno-mode-seg">
+              <button class="seg-btn active" data-mode="intraday">Intraday (MIS)</button>
+              <button class="seg-btn" data-mode="swing">Swing Breakout</button>
+              <button class="seg-btn" data-mode="longterm">Long-Term</button>
+            </div>
+            <button id="btn-run-fno" class="btn-primary">Scan All 218 F&amp;O</button>
+            <button id="btn-fno-lots" class="btn-ghost">Sync Kite Lots</button>
+            <button id="btn-fno-pairs" class="btn-ghost">Kalman Pairs (20)</button>
+            <button id="btn-fno-csv" class="btn-ghost">Export CSV (218)</button>
+            <span id="fno-meta" class="mono muted" style="margin-left:auto;font-size:11px;"></span>
+          </div>
+
+          <div class="grid-4" id="fno-kpis">
+            <div class="stat-box accent-top"><div class="stat-lbl">F&amp;O Breadth &amp; Regime</div><div class="stat-val mono">--</div><div class="stat-sub">218 NSE F&amp;O equities</div></div>
+            <div class="stat-box green-top"><div class="stat-lbl">#1 F&amp;O Conviction</div><div class="stat-val mono">--</div><div class="stat-sub">Click any symbol for Live Chart</div></div>
+            <div class="stat-box"><div class="stat-lbl">C++17 OpenMP Compute</div><div class="stat-val mono">--</div><div class="stat-sub">Zero-copy 218-stock matrix scan</div></div>
+            <div class="stat-box"><div class="stat-lbl">Universe Coverage</div><div class="stat-val mono">218 <span class="dim" style="font-size:11px;">F&amp;O</span></div><div class="stat-sub">All active NSE F&amp;O equities</div></div>
+          </div>
+
+          <div class="card">
+            <div class="card-hdr">
+              <span class="card-title">Complete NSE F&amp;O Universe (All 218 F&amp;O Stocks)</span>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <div class="filter-pills" id="fno-filter-pills">
+                  <button class="pill-btn active" data-filter="ALL">All (218)</button>
+                  <button class="pill-btn" data-filter="LIVE">Live</button>
+                  <button class="pill-btn" data-filter="BUY">Buy</button>
+                  <button class="pill-btn" data-filter="SELL">Sell</button>
+                  <button class="pill-btn" data-filter="HIGH">Score ≥ 75</button>
+                </div>
+                <input id="fno-filter-txt" type="text" placeholder="Search 218 F&amp;O..." style="width:150px;background:var(--bg-elevated);border:1px solid var(--border-strong);color:var(--text-1);border-radius:4px;padding:4px 8px;font-size:11px;" />
+              </div>
+            </div>
+            <div class="tbl-wrap" style="max-height:560px;overflow-y:auto;">
+              <table class="data-tbl">
+                <thead>
+                  <tr>
+                    <th>#</th><th>Symbol</th><th>Lot</th><th>Signal</th><th>LTP (₹)</th><th>% Chg</th>
+                    <th>Score</th><th>Entry / T1 / SL</th><th>R:R</th><th>Stat-Arb Z</th><th>Vol %</th><th>Impact</th><th>Turnover</th><th>Feed</th>
+                  </tr>
+                </thead>
+                <tbody id="fno-tbody"><tr><td colspan="14" class="muted">Click "11. F&amp;O" or "Scan All 218 F&amp;O" to load all 218 NSE F&amp;O stocks...</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card" id="fno-pairs-card" style="display:none;margin-top:12px;">
+            <div class="card-hdr">
+              <span class="card-title">C++17 1D Kalman Filter Stat-Arb Pairs (Engle-Granger ADF)</span>
+              <span id="fno-pairs-meta" class="badge badge-blue">20 Intra-Sector F&amp;O Pairs</span>
+            </div>
+            <div class="tbl-wrap" style="max-height:300px;overflow-y:auto;">
+              <table class="data-tbl">
+                <thead>
+                  <tr><th>Pair</th><th>Sector</th><th>Signal</th><th>Kalman Z</th><th>Hedge β</th><th>ADF t-stat</th><th>Cointegrated</th><th>Engine</th></tr>
+                </thead>
+                <tbody id="fno-pairs-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
       </main>
     </div>
   </div>
@@ -580,6 +650,6 @@
     </div>
   </div>
 
-  <script src="/static/app.js"></script>
+  <script src="/static/app.js?v=3.3"></script>
 </body>
 </html>

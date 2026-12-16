@@ -11,6 +11,9 @@
     aiData: null,
     aiMode: "intraday",
     aiFilter: "ALL",
+    fnoMode: "intraday",
+    fnoFilter: "ALL",
+    fnoData: null,
     advData: null,
     blkData: null,
     blkRegime: "ALL",
@@ -39,6 +42,64 @@
     yaxis: { gridcolor: "#23201b", zerolinecolor: "#383226" },
   };
   const plotlyCfg = { responsive: true, displayModeBar: false };
+
+  const _tabControllers = {};
+  const _clientCache = new Map();
+  async function safeFetchJSON(url, tabKey = null, timeoutMs = 24000, cacheTtlMs = 15000) {
+    const isForced = url.includes("force=true") || url.includes("refresh_lots=true");
+    if (!isForced && cacheTtlMs > 0) {
+      const hit = _clientCache.get(url);
+      if (hit && (Date.now() - hit.ts) < cacheTtlMs) {
+        return hit.data;
+      }
+    }
+    if (tabKey && _tabControllers[tabKey]) {
+      try { _tabControllers[tabKey].abort(); } catch (_) {}
+    }
+    const ctrl = new AbortController();
+    if (tabKey) _tabControllers[tabKey] = ctrl;
+    const timer = setTimeout(() => { try { ctrl.abort(); } catch (_) {} }, timeoutMs);
+    try {
+      const res = await fetch(url, { signal: ctrl.signal });
+      const text = await res.text();
+      let data = {};
+      try { data = text ? JSON.parse(text) : {}; } catch (_) { data = { error: `Invalid server response (HTTP ${res.status})` }; }
+      if (!res.ok) {
+        return { __httpError: true, status: res.status, error: data.error || data.detail || `HTTP ${res.status} error`, data };
+      }
+      if (cacheTtlMs > 0 && !data.error) {
+        _clientCache.set(url, { ts: Date.now(), data });
+        if (_clientCache.size > 40) {
+          const firstKey = _clientCache.keys().next().value;
+          _clientCache.delete(firstKey);
+        }
+      }
+      return data;
+    } catch (err) {
+      if (err && err.name === "AbortError") {
+        return { __aborted: true };
+      }
+      return { __httpError: true, error: err ? err.message : "Network error" };
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  function resizeVisibleCharts() {
+    if (typeof Plotly === "undefined") return;
+    requestAnimationFrame(() => {
+      document.querySelectorAll(".tab-panel.active .js-plotly-plot").forEach((el) => {
+        try { Plotly.Plots.resize(el); } catch (_) {}
+      });
+    });
+  }
+
+  function errBoxHtml(msg, retryFnName) {
+    return `<div class="muted" style="padding:18px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;border:1px dashed var(--border-strong);border-radius:6px;">
+      <span class="dn">${msg || "Live NSE feed temporarily unavailable."}</span>
+      <button class="btn-primary" onclick="${retryFnName}">Retry</button>
+    </div>`;
+  }
 
   function showToast(msg, type = "") {
     const c = $("toast-container");
@@ -230,14 +291,10 @@
     $("sym-avatar").textContent = sym.charAt(0);
     const tUi0 = performance.now();
     try {
-      const res = await fetch(`/api/terminal/${encodeURIComponent(sym)}?period=${state.period}&force=${force}`);
-      const d = await res.json();
-      if (!res.ok) {
-        $("term-chart").innerHTML = `
-          <div class="muted" style="padding:24px;display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px dashed var(--border-strong);border-radius:6px;">
-            <span>${d.error || "Unable to fetch NSE data."}</span>
-            <button class="btn-primary" onclick="loadSymbol('${sym}')">Retry Live Feed</button>
-          </div>`;
+      const d = await safeFetchJSON(`/api/terminal/${encodeURIComponent(sym)}?period=${state.period}&force=${force}`, "term", 26000);
+      if (d.__aborted) return;
+      if (d.__httpError || d.error) {
+        $("term-chart").innerHTML = errBoxHtml(d.error || "Unable to fetch NSE data.", `loadSymbol('${sym}')`);
         return;
       }
       state.termData = d;
@@ -256,6 +313,10 @@
   function renderTermChart(ch, sym) {
     if (!ch || !ch.dates || !ch.dates.length) return;
     $("term-chart").innerHTML = "";
+    if (window.innerWidth <= 820 && ch.dates.length > 130) {
+      const cut = ch.dates.length - 130;
+      ch = Object.fromEntries(Object.entries(ch).map(([k, v]) => [k, Array.isArray(v) ? v.slice(cut) : v]));
+    }
     const traces = [
       { type: "candlestick", x: ch.dates, open: ch.open, high: ch.high, low: ch.low, close: ch.close, name: sym, increasing: { line: { color: "#d4af68" }, fillcolor: "#c89d54" }, decreasing: { line: { color: "#c9443e" }, fillcolor: "#a8332e" }, xaxis: "x", yaxis: "y" },
       { type: "scattergl", mode: "lines", x: ch.dates, y: ch.ema20, name: "EMA 20", line: { color: "#ebc984", width: 1.5 }, xaxis: "x", yaxis: "y" },
@@ -277,7 +338,7 @@
       yaxis4: { ...plotlyDark.yaxis, domain: [0.0, 0.11], title: "MACD", side: "right" },
       margin: { l: 14, r: 58, t: 16, b: 28 },
     };
-    Plotly.newPlot("term-chart", traces, layout, plotlyCfg);
+    Plotly.react("term-chart", traces, layout, plotlyCfg);
   }
 
   function renderDepth(depth) {
@@ -316,7 +377,7 @@
     $("fc-signal-badge").className = "badge " + (ml.predicted_return_pct >= 0.45 ? "badge-green" : ml.predicted_return_pct <= -0.45 ? "badge-red" : "badge-blue");
     $("fc-range").textContent = `${fmtINR(fc.target_low)} – ${fmtINR(fc.target_high)}`;
 
-    Plotly.newPlot("fc-chart", [
+    Plotly.react("fc-chart", [
       { x: fc.hist_dates, y: fc.hist_values, mode: "lines+markers", name: "Historical", line: { color: "#ebc984", width: 2 }, marker: { size: 4 } },
       { x: fc.dates, y: fc.upper_95, mode: "lines", line: { width: 0 }, showlegend: false },
       { x: fc.dates, y: fc.lower_95, mode: "lines", fill: "tonexty", fillcolor: "rgba(212,175,104,0.18)", line: { width: 0 }, name: "95% CI" },
@@ -338,7 +399,7 @@
     $("kelly-cap").oninput = updateShares;
     updateShares();
 
-    Plotly.newPlot("kelly-gauge", [{
+    Plotly.react("kelly-gauge", [{
       type: "indicator", mode: "gauge+number", value: ml.confidence_pct || 60,
       number: { suffix: "%", font: { size: 17, color: "#ebc984" } },
       gauge: { axis: { range: [0, 100], visible: false }, bar: { color: "#d4af68" }, bgcolor: "#23201b", borderwidth: 0 },
@@ -358,7 +419,7 @@
     $("oc-pcr").textContent = oc.pcr;
     $("oc-mp").textContent = fmtNum(oc.max_pain, 0);
     $("oc-walls").textContent = `${fmtNum(oc.call_wall, 0)} / ${fmtNum(oc.put_wall, 0)}`;
-    Plotly.newPlot("oc-chart", [
+    Plotly.react("oc-chart", [
       { type: "bar", x: oc.strikes.map((s) => s.strike), y: oc.strikes.map((s) => s.pe_oi), name: "PE OI", marker: { color: "#38b876" } },
       { type: "bar", x: oc.strikes.map((s) => s.strike), y: oc.strikes.map((s) => s.ce_oi), name: "CE OI", marker: { color: "#c9443e" } },
     ], { ...plotlyDark, barmode: "group", margin: { l: 34, r: 6, t: 4, b: 22 }, showlegend: false }, plotlyCfg);
@@ -373,9 +434,10 @@
     $("ai-tbody").innerHTML = '<tr><td colspan="10" class="muted">Running multi-factor institutional NSE scan...</td></tr>';
     $("ai-podium").innerHTML = '<div class="card muted" style="grid-column:1/-1;">Ranking high-conviction setups &amp; computing volatility-scaled entry/target/SL tickets...</div>';
     try {
-      const d = await fetch(`/api/aidesk?index_name=${encodeURIComponent(univ)}&mode=${mode}&top_n=${topN}&deep_ml=${deep}`).then((r) => r.json());
-      if (d.error) {
-        $("ai-tbody").innerHTML = `<tr><td colspan="10" class="dn">${d.error}</td></tr>`;
+      const d = await safeFetchJSON(`/api/aidesk?index_name=${encodeURIComponent(univ)}&mode=${mode}&top_n=${topN}&deep_ml=${deep}`, "ai", 32000);
+      if (d.__aborted) return;
+      if (d.__httpError || d.error) {
+        $("ai-tbody").innerHTML = `<tr><td colspan="10">${errBoxHtml(d.error, "document.getElementById('btn-run-ai').click()")}</td></tr>`;
         $("ai-podium").innerHTML = "";
         return;
       }
@@ -456,7 +518,7 @@
       }).join("");
 
       const picks = d.picks || [];
-      Plotly.newPlot("ai-scatter-chart", [{
+      Plotly.react("ai-scatter-chart", [{
         type: "scatter", mode: "markers+text",
         x: picks.map((p) => (mode === "intraday" ? p.pchange : mode === "swing" ? p.ret_30d_pct : p.ret_1y_pct)),
         y: picks.map((p) => p.score),
@@ -475,7 +537,7 @@
       }, plotlyCfg);
 
       const top10 = picks.slice(0, 10).reverse();
-      Plotly.newPlot("ai-factor-chart", [{
+      Plotly.react("ai-factor-chart", [{
         type: "bar", orientation: "h",
         y: top10.map((p) => p.symbol),
         x: top10.map((p) => p.score),
@@ -528,29 +590,42 @@
   // ================= TAB 3: ADV ADVISORY MEMO =================
   async function runAdvisory() {
     $("adv-content").innerHTML = '<div class="muted">Synthesizing Investment Committee research tear sheet...</div>';
-    const d = await fetch(`/api/advisory/${encodeURIComponent(state.symbol)}`).then((r) => r.json());
-    state.advData = d;
-    $("adv-meta").textContent = `Generated ${d.generated_at} • ${d.elapsed_ms} ms`;
-    $("adv-content").innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
-        <div>
-          <h2 style="font-size:17px;color:var(--gold-bright);">${d.company_name} (${d.symbol}:NSE)</h2>
-          <div class="muted">${d.industry} • Live Spot: <b class="mono">${fmtINR(d.spot)}</b></div>
+    try {
+      const d = await safeFetchJSON(`/api/advisory/${encodeURIComponent(state.symbol)}`, "adv", 28000);
+      if (d.__aborted) return;
+      if (d.__httpError || d.error || !d.scenarios) {
+        $("adv-content").innerHTML = errBoxHtml(d.error || `Advisory data unavailable for ${state.symbol}.`, "document.getElementById('btn-run-adv').click()");
+        return;
+      }
+      state.advData = d;
+      $("adv-meta").textContent = `Generated ${d.generated_at || "--"} • ${d.elapsed_ms || 0} ms`;
+      const sc = d.scenarios || {};
+      const bull = sc.bull || { target: null, upside_pct: 0, driver: "--" };
+      const base = sc.base || { target: null, upside_pct: 0, driver: "--" };
+      const bear = sc.bear || { target: null, upside_pct: 0, driver: "--" };
+      $("adv-content").innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+          <div>
+            <h2 style="font-size:17px;color:var(--gold-bright);">${d.company_name || state.symbol} (${d.symbol || state.symbol}:NSE)</h2>
+            <div class="muted">${d.industry || "NSE Equity"} • Live Spot: <b class="mono">${fmtINR(d.spot)}</b></div>
+          </div>
+          <span class="badge badge-blue" style="font-size:11.5px;padding:6px 12px;">${d.stance || "HOLD"} (${d.composite_score ?? 50}/100)</span>
         </div>
-        <span class="badge badge-blue" style="font-size:11.5px;padding:6px 12px;">${d.stance} (${d.composite_score}/100)</span>
-      </div>
-      <p style="margin-bottom:14px;color:var(--text-2);">${d.about}</p>
-      <div class="grid-3">
-        <div class="stat-box green-top"><div class="stat-lbl">Bull Case (12M)</div><div class="stat-val mono up">${fmtINR(d.scenarios.bull.target)} (+${d.scenarios.bull.upside_pct}%)</div><div class="dim" style="font-size:11px;margin-top:4px;">${d.scenarios.bull.driver}</div></div>
-        <div class="stat-box accent-top"><div class="stat-lbl">Base Case (12M)</div><div class="stat-val mono gold">${fmtINR(d.scenarios.base.target)} (${d.scenarios.base.upside_pct >= 0 ? "+" : ""}${d.scenarios.base.upside_pct}%)</div><div class="dim" style="font-size:11px;margin-top:4px;">${d.scenarios.base.driver}</div></div>
-        <div class="stat-box" style="border-color:var(--red-ring);"><div class="stat-lbl">Bear Case (12M)</div><div class="stat-val mono dn">${fmtINR(d.scenarios.bear.target)} (${d.scenarios.bear.upside_pct}%)</div><div class="dim" style="font-size:11px;margin-top:4px;">${d.scenarios.bear.driver}</div></div>
-      </div>
-      <div class="grid-3">
-        <div class="card"><div class="card-title" style="margin-bottom:8px;">Investment Thesis</div><ul class="bullet-list">${(d.thesis || []).map((t) => `<li>${t}</li>`).join("")}</ul></div>
-        <div class="card"><div class="card-title" style="margin-bottom:8px;">Key Catalysts</div><ul class="bullet-list">${(d.catalysts || []).map((c) => `<li>${c}</li>`).join("")}</ul></div>
-        <div class="card"><div class="card-title" style="margin-bottom:8px;">Key Risks</div><ul class="bullet-list">${(d.risks || []).map((r) => `<li>${r}</li>`).join("")}</ul></div>
-      </div>
-    `;
+        <p style="margin-bottom:14px;color:var(--text-2);">${d.about || ""}</p>
+        <div class="grid-3">
+          <div class="stat-box green-top"><div class="stat-lbl">Bull Case (12M)</div><div class="stat-val mono up">${fmtINR(bull.target)} (+${bull.upside_pct}%)</div><div class="dim" style="font-size:11px;margin-top:4px;">${bull.driver}</div></div>
+          <div class="stat-box accent-top"><div class="stat-lbl">Base Case (12M)</div><div class="stat-val mono gold">${fmtINR(base.target)} (${base.upside_pct >= 0 ? "+" : ""}${base.upside_pct}%)</div><div class="dim" style="font-size:11px;margin-top:4px;">${base.driver}</div></div>
+          <div class="stat-box" style="border-color:var(--red-ring);"><div class="stat-lbl">Bear Case (12M)</div><div class="stat-val mono dn">${fmtINR(bear.target)} (${bear.upside_pct}%)</div><div class="dim" style="font-size:11px;margin-top:4px;">${bear.driver}</div></div>
+        </div>
+        <div class="grid-3">
+          <div class="card"><div class="card-title" style="margin-bottom:8px;">Investment Thesis</div><ul class="bullet-list">${(d.thesis || []).map((t) => `<li>${t}</li>`).join("")}</ul></div>
+          <div class="card"><div class="card-title" style="margin-bottom:8px;">Key Catalysts</div><ul class="bullet-list">${(d.catalysts || []).map((c) => `<li>${c}</li>`).join("")}</ul></div>
+          <div class="card"><div class="card-title" style="margin-bottom:8px;">Key Risks</div><ul class="bullet-list">${(d.risks || []).map((r) => `<li>${r}</li>`).join("")}</ul></div>
+        </div>
+      `;
+    } catch (err) {
+      $("adv-content").innerHTML = errBoxHtml(`Advisory error: ${err.message}`, "document.getElementById('btn-run-adv').click()");
+    }
   }
 
   function downloadBlob(content, filename, mime) {
@@ -568,28 +643,32 @@
     $("xai-sig-badge").textContent = `${ml.signal || "NEUTRAL"} (${ml.predicted_return_pct >= 0 ? "+" : ""}${ml.predicted_return_pct || 0}%)`;
     const x = ml.xai;
     const w = x.ensemble_weights || {};
+    const wEntries = Object.entries(w);
+    const wStr = wEntries.map(([k, v]) => `${k} ${(Number(v) * 100).toFixed(0)}%`).join(" • ") || "4-Model Ensemble";
+    const m1 = wEntries[0] || ["Boosted", 0.38];
+    const m2 = wEntries[1] || ["Bagged", 0.30];
     $("xai-kpis").innerHTML = `
-      <div class="stat-box"><div class="stat-lbl">XGBoost Weight</div><div class="stat-val mono">${((w.XGBoost || 0.45) * 100).toFixed(0)}%</div></div>
-      <div class="stat-box"><div class="stat-lbl">ExtraTrees Weight</div><div class="stat-val mono">${((w.ExtraTrees || 0.35) * 100).toFixed(0)}%</div></div>
-      <div class="stat-box"><div class="stat-lbl">Ridge Weight</div><div class="stat-val mono">${((w.Ridge || 0.20) * 100).toFixed(0)}%</div></div>
-      <div class="stat-box green-top"><div class="stat-lbl">OOS Dir. Accuracy</div><div class="stat-val mono up">${fmtNum(x.metrics?.dir_acc, 1)}%</div></div>
+      <div class="stat-box"><div class="stat-lbl">${m1[0]} / ${m2[0]}</div><div class="stat-val mono">${(Number(m1[1]) * 100).toFixed(0)}% / ${(Number(m2[1]) * 100).toFixed(0)}%</div><div class="stat-sub">${wStr}</div></div>
+      <div class="stat-box green-top"><div class="stat-lbl">Purged OOS Dir. Acc</div><div class="stat-val mono up">${fmtNum(x.metrics?.dir_acc, 1)}%</div><div class="stat-sub">3-Fold Walk-Forward</div></div>
+      <div class="stat-box accent-top"><div class="stat-lbl">OOS Spearman IC / MAE</div><div class="stat-val mono gold">${x.metrics?.spearman_ic != null ? (x.metrics.spearman_ic >= 0 ? "+" : "") + fmtNum(x.metrics.spearman_ic, 3) : "--"} <span class="dim" style="font-size:11px;">/ ${fmtNum(x.metrics?.mae_pct, 2)}%</span></div><div class="stat-sub">GARCH Vol: ${ml.garch_ann_vol_pct ?? "--"}%</div></div>
+      <div class="stat-box"><div class="stat-lbl">Hurst(60) Regime</div><div class="stat-val mono">${ml.hurst_60 ?? "0.50"} <span class="dim" style="font-size:11px;">${ml.fractal_regime || "NEUTRAL"}</span></div><div class="stat-sub">Confidence: ${fmtNum(ml.confidence_pct, 1)}%</div></div>
     `;
     $("xai-narrative").textContent = x.explanation || "";
 
     const p = x.pareto || [];
-    Plotly.newPlot("xai-pareto-chart", [
+    Plotly.react("xai-pareto-chart", [
       { type: "bar", x: p.map((i) => i.feature), y: p.map((i) => i.weight_pct), name: "Weight %", marker: { color: "#d4af68" } },
       { type: "scatter", mode: "lines+markers", x: p.map((i) => i.feature), y: p.map((i) => i.cumulative_pct), name: "Cumulative %", yaxis: "y2", line: { color: "#38b876", width: 2 } },
     ], { ...plotlyDark, xaxis: { ...plotlyDark.xaxis, type: "category" }, yaxis: { ...plotlyDark.yaxis, title: "Weight %" }, yaxis2: { overlaying: "y", side: "right", range: [0, 105], showgrid: false, title: "Cum %" } }, plotlyCfg);
 
     const fam = x.family_donut || [];
-    Plotly.newPlot("xai-donut-chart", [{
+    Plotly.react("xai-donut-chart", [{
       type: "pie", hole: 0.58, labels: fam.map((f) => f.family), values: fam.map((f) => f.pct),
       marker: { colors: ["#d4af68", "#38b876", "#a8443a", "#8c7a5b", "#e2b154", "#5c5346"] },
     }], { ...plotlyDark, margin: { l: 10, r: 10, t: 10, b: 10 } }, plotlyCfg);
 
     const zs = x.zscores_60d || [];
-    Plotly.newPlot("xai-z-chart", [{
+    Plotly.react("xai-z-chart", [{
       type: "bar", orientation: "h",
       y: zs.map((z) => z.feature), x: zs.map((z) => z.zscore_60d),
       marker: { color: zs.map((z) => (z.zscore_60d >= 0 ? "#38b876" : "#c9443e")) },
@@ -603,8 +682,13 @@
     const tp = $("mc-tp").value;
     const sl = $("mc-sl").value;
     $("mc-engine-badge").textContent = "Running...";
-    const d = await fetch(`/api/montecarlo/${encodeURIComponent(state.symbol)}?n_sims=${sims}&horizon=${hor}&tp_pct=${tp}&sl_pct=${sl}`).then((r) => r.json());
-    if (d.error) return;
+    const d = await safeFetchJSON(`/api/montecarlo/${encodeURIComponent(state.symbol)}?n_sims=${sims}&horizon=${hor}&tp_pct=${tp}&sl_pct=${sl}`, "mc", 28000);
+    if (d.__aborted) return;
+    if (d.__httpError || d.error || !d.summary || !d.fan) {
+      $("mc-engine-badge").textContent = "Feed Error";
+      $("mc-kpis").innerHTML = `<div style="grid-column:1/-1;">${errBoxHtml(d.error || `Monte Carlo data unavailable for ${state.symbol}.`, "document.getElementById('btn-run-mc').click()")}</div>`;
+      return;
+    }
     $("mc-engine-badge").textContent = `${d.engine} • ${d.sim_ms} ms`;
     const s = d.summary;
     $("mc-kpis").innerHTML = `
@@ -627,9 +711,9 @@
       { x: [0, d.horizon], y: [d.tp, d.tp], mode: "lines", name: "Take Profit", line: { color: "#38b876", dash: "dash" } },
       { x: [0, d.horizon], y: [d.sl, d.sl], mode: "lines", name: "Stop Loss", line: { color: "#c9443e", dash: "dash" } },
     );
-    Plotly.newPlot("mc-fan-chart", traces, { ...plotlyDark, xaxis: { ...plotlyDark.xaxis, title: "Trading Days" }, yaxis: { ...plotlyDark.yaxis, title: "Price (₹)" } }, plotlyCfg);
+    Plotly.react("mc-fan-chart", traces, { ...plotlyDark, xaxis: { ...plotlyDark.xaxis, title: "Trading Days" }, yaxis: { ...plotlyDark.yaxis, title: "Price (₹)" } }, plotlyCfg);
 
-    Plotly.newPlot("mc-hist-chart", [{
+    Plotly.react("mc-hist-chart", [{
       type: "bar", x: d.terminal_hist.bins, y: d.terminal_hist.counts, marker: { color: "#d4af68" },
     }], { ...plotlyDark, xaxis: { ...plotlyDark.xaxis, title: "Terminal Price (₹)" }, yaxis: { ...plotlyDark.yaxis, title: "Paths" } }, plotlyCfg);
   }
@@ -637,11 +721,17 @@
   // ================= TAB 6: BLK BATCH SCREENER =================
   async function runScreener() {
     const sec = $("blk-sector").value;
-    $("blk-tbody").innerHTML = '<tr><td colspan="8" class="muted">Running 8-worker parallel NSE scan...</td></tr>';
-    const d = await fetch(`/api/screener?sector=${encodeURIComponent(sec)}`).then((r) => r.json());
+    $("blk-tbody").innerHTML = '<tr><td colspan="8" class="muted">Scanning NSE universe...</td></tr>';
+    const d = await safeFetchJSON(`/api/screener?sector=${encodeURIComponent(sec)}`, "blk", 32000);
+    if (d.__aborted) return;
+    if (d.__httpError || d.error) {
+      $("blk-tbody").innerHTML = `<tr><td colspan="8">${errBoxHtml(d.error || "Screener feed unavailable.", "document.getElementById('btn-run-blk').click()")}</td></tr>`;
+      return;
+    }
     state.blkData = d;
-    $("blk-meta").textContent = `${d.count} stocks • ${d.workers} workers • ${d.elapsed_ms} ms`;
+    $("blk-meta").textContent = `${d.count || 0} stocks • ${d.workers || 8} • ${d.elapsed_ms || 0} ms`;
     renderScreenerTable();
+    resizeVisibleCharts();
   }
 
   function renderScreenerTable() {
@@ -662,7 +752,7 @@
       </tr>
     `).join("") || '<tr><td colspan="8" class="muted">No stocks match filter criteria.</td></tr>';
 
-    Plotly.newPlot("blk-bubble-chart", [{
+    Plotly.react("blk-bubble-chart", [{
       type: "scatter", mode: "markers+text",
       x: rows.map((r) => r.risk_reward), y: rows.map((r) => r.setup_score),
       text: rows.map((r) => r.symbol), textposition: "top center",
@@ -673,7 +763,12 @@
   // ================= TAB 7: NLP FILINGS & NEWS =================
   async function runNLP() {
     $("nlp-tbody").innerHTML = '<tr><td colspan="5" class="muted">Fetching official NSE filings &amp; RSS feeds...</td></tr>';
-    const d = await fetch(`/api/nlp/${encodeURIComponent(state.symbol)}`).then((r) => r.json());
+    const d = await safeFetchJSON(`/api/nlp/${encodeURIComponent(state.symbol)}`, "nlp", 24000);
+    if (d.__aborted) return;
+    if (d.__httpError || d.error) {
+      $("nlp-tbody").innerHTML = `<tr><td colspan="5">${errBoxHtml(d.error || "Filings feed unavailable.", "document.getElementById('btn-run-nlp').click()")}</td></tr>`;
+      return;
+    }
     state.nlpData = d;
     $("nlp-meta").textContent = `${d.count} deduplicated items (${d.official_count} official NSE) • ${d.fetch_ms} ms`;
     const pctPos = Math.max(4, Math.min(96, 50 + (Number(d.aggregate_sentiment || 0) * 50)));
@@ -712,7 +807,12 @@
   // ================= TAB 8: SCR A-TO-Z FUNDAMENTALS =================
   async function runFundamentals() {
     $("scr-statements").innerHTML = '<div class="muted">Loading A-to-Z NSE + Screener.in fundamentals &amp; financial charts...</div>';
-    const d = await fetch(`/api/fundamentals/${encodeURIComponent(state.symbol)}`).then((r) => r.json());
+    const d = await safeFetchJSON(`/api/fundamentals/${encodeURIComponent(state.symbol)}`, "scr", 28000);
+    if (d.__aborted) return;
+    if (d.__httpError || d.error) {
+      $("scr-statements").innerHTML = errBoxHtml(d.error || `Fundamentals unavailable for ${state.symbol}.`, "document.getElementById('btn-run-scr').click()");
+      return;
+    }
     $("scr-company-title").textContent = `${d.company_name || state.symbol} (${state.symbol}:NSE)`;
     $("scr-overall").textContent = `Health: ${d.overall_health_score}/100`;
     $("scr-quality-badge").textContent = `Data Quality: ${d.data_quality} (${d.missing_metrics_count} missing)`;
@@ -724,7 +824,7 @@
     const catX = { ...plotlyDark.xaxis, type: "category", tickangle: -25 };
 
     const pKeys = Object.keys(d.pillars || {});
-    Plotly.newPlot("scr-pillar-chart", [{
+    Plotly.react("scr-pillar-chart", [{
       type: "bar", x: pKeys, y: pKeys.map((k) => d.pillars[k]),
       text: pKeys.map((k) => `${d.pillars[k]}`), textposition: "outside",
       marker: { color: ["#d4af68", "#38b876", "#b88940", "#c9443e", "#8c7a5b"] },
@@ -733,7 +833,7 @@
     const shPie = d.charts?.shareholding_pie || [];
     if (shPie.length) {
       $("scr-pie-chart").innerHTML = "";
-      Plotly.newPlot("scr-pie-chart", [{
+      Plotly.react("scr-pie-chart", [{
         type: "pie", hole: 0.55,
         labels: shPie.map((x) => x.label), values: shPie.map((x) => x.value),
         textinfo: "label+percent",
@@ -750,7 +850,7 @@
       if (qtr.series["Sales"]) traces.push({ type: "bar", name: "Revenue (₹ Cr)", x: qtr.labels, y: qtr.series["Sales"], marker: { color: "#d4af68" } });
       if (qtr.series["Net Profit"]) traces.push({ type: "bar", name: "Net Profit (₹ Cr)", x: qtr.labels, y: qtr.series["Net Profit"], marker: { color: "#38b876" } });
       if (qtr.series["OPM"]) traces.push({ type: "scatter", mode: "lines+markers", name: "OPM %", x: qtr.labels, y: qtr.series["OPM"], yaxis: "y2", line: { color: "#c9443e", width: 2 } });
-      Plotly.newPlot("scr-qtr-chart", traces, {
+      Plotly.react("scr-qtr-chart", traces, {
         ...plotlyDark, barmode: "group",
         legend: { orientation: "h", y: 1.12, x: 0, font: { size: 10 } },
         xaxis: catX, yaxis: { ...plotlyDark.yaxis, title: "₹ Cr" },
@@ -768,7 +868,7 @@
       if (pnl.series["Sales"]) traces.push({ type: "bar", name: "Sales (₹ Cr)", x: pnl.labels, y: pnl.series["Sales"], marker: { color: "#d4af68" } });
       if (pnl.series["Operating Profit"]) traces.push({ type: "bar", name: "Operating Profit", x: pnl.labels, y: pnl.series["Operating Profit"], marker: { color: "#8c7a5b" } });
       if (pnl.series["Net Profit"]) traces.push({ type: "scatter", mode: "lines+markers", name: "Net Profit", x: pnl.labels, y: pnl.series["Net Profit"], line: { color: "#38b876", width: 2.2 } });
-      Plotly.newPlot("scr-pnl-chart", traces, {
+      Plotly.react("scr-pnl-chart", traces, {
         ...plotlyDark, barmode: "group",
         legend: { orientation: "h", y: 1.12, x: 0, font: { size: 10 } },
         xaxis: catX, yaxis: { ...plotlyDark.yaxis, title: "₹ Cr" },
@@ -786,7 +886,7 @@
       if (cf.series["Cash from Investing"]) traces.push({ type: "bar", name: "Investing", x: cf.labels, y: cf.series["Cash from Investing"], marker: { color: "#c9443e" } });
       if (cf.series["Cash from Financing"]) traces.push({ type: "bar", name: "Financing", x: cf.labels, y: cf.series["Cash from Financing"], marker: { color: "#d4af68" } });
       if (cf.series["Net Cash Flow"]) traces.push({ type: "scatter", mode: "lines+markers", name: "Net Cash Flow", x: cf.labels, y: cf.series["Net Cash Flow"], line: { color: "#ebc984", width: 2 } });
-      Plotly.newPlot("scr-cf-chart", traces, {
+      Plotly.react("scr-cf-chart", traces, {
         ...plotlyDark, barmode: "group",
         legend: { orientation: "h", y: 1.12, x: 0, font: { size: 10 } },
         xaxis: catX, yaxis: { ...plotlyDark.yaxis, title: "₹ Cr" },
@@ -803,7 +903,7 @@
       if (bs.series["Reserves"]) traces.push({ type: "bar", name: "Reserves (₹ Cr)", x: bs.labels, y: bs.series["Reserves"], marker: { color: "#38b876" } });
       if (bs.series["Borrowings"]) traces.push({ type: "bar", name: "Borrowings (₹ Cr)", x: bs.labels, y: bs.series["Borrowings"], marker: { color: "#c9443e" } });
       if (bs.series["Total Assets"]) traces.push({ type: "scatter", mode: "lines+markers", name: "Total Assets", x: bs.labels, y: bs.series["Total Assets"], line: { color: "#ebc984", width: 2 } });
-      Plotly.newPlot("scr-bs-chart", traces, {
+      Plotly.react("scr-bs-chart", traces, {
         ...plotlyDark, barmode: "group",
         legend: { orientation: "h", y: 1.12, x: 0, font: { size: 10 } },
         xaxis: catX, yaxis: { ...plotlyDark.yaxis, title: "₹ Cr" },
@@ -840,8 +940,13 @@
   // ================= TAB 9: RSK QUANT RISK & DUPONT =================
   async function runRisk() {
     $("rsk-engine-badge").textContent = "Computing...";
-    const d = await fetch(`/api/risk/${encodeURIComponent(state.symbol)}`).then((r) => r.json());
-    if (d.error) return;
+    const d = await safeFetchJSON(`/api/risk/${encodeURIComponent(state.symbol)}`, "rsk", 28000);
+    if (d.__aborted) return;
+    if (d.__httpError || d.error || !d.metrics) {
+      $("rsk-engine-badge").textContent = "Feed Error";
+      $("rsk-kpis").innerHTML = `<div style="grid-column:1/-1;">${errBoxHtml(d.error || `Risk engine data unavailable for ${state.symbol}.`, "document.getElementById('btn-run-rsk').click()")}</div>`;
+      return;
+    }
     $("rsk-engine-badge").textContent = d.engine;
     const tel = d.telemetry || {};
     $("rsk-meta").textContent = `${tel.cache_hit ? "Cached" : "Live"} • ${d.elapsed_ms} ms`;
@@ -852,7 +957,7 @@
       <div class="stat-box"><div class="stat-lbl">Ulcer / Max DD / Calmar</div><div class="stat-val mono">${m.ulcer_index} / <span class="dn">${m.max_drawdown_pct}%</span>${m.calmar != null ? ` / ${m.calmar}` : ""}</div></div>
       <div class="stat-box"><div class="stat-lbl">Beta / Alpha / R² (NIFTY)</div><div class="stat-val mono">${m.beta_nifty50}x / <span class="${m.alpha_ann_pct >= 0 ? "up" : "dn"}">${m.alpha_ann_pct >= 0 ? "+" : ""}${m.alpha_ann_pct}%</span>${m.r_squared != null ? ` / ${m.r_squared}` : ""}</div></div>
     `;
-    Plotly.newPlot("rsk-dd-chart", [{
+    Plotly.react("rsk-dd-chart", [{
       type: "scatter", mode: "lines", fill: "tozeroy",
       x: d.drawdown_curve.dates, y: d.drawdown_curve.values,
       line: { color: "#c9443e", width: 1.8 }, fillcolor: "rgba(201,68,62,0.22)",
@@ -883,9 +988,10 @@
     const trials = $("por-trials").value;
     const tx = $("por-tx").value;
     $("por-strat-cards").innerHTML = '<div class="muted">Running Markowitz &amp; ERC Risk Parity optimization...</div>';
-    const d = await fetch(`/api/portfolio?tickers=${encodeURIComponent(tickers)}&capital=${cap}&max_weight=${capW}&n_trials=${trials}&tx_bps=${tx}`).then((r) => r.json());
-    if (d.error) {
-      $("por-strat-cards").innerHTML = `<div class="dn">${d.error}</div>`;
+    const d = await safeFetchJSON(`/api/portfolio?tickers=${encodeURIComponent(tickers)}&capital=${cap}&max_weight=${capW}&n_trials=${trials}&tx_bps=${tx}`, "por", 32000);
+    if (d.__aborted) return;
+    if (d.__httpError || d.error || !d.strategies) {
+      $("por-strat-cards").innerHTML = `<div style="grid-column:1/-1;">${errBoxHtml(d.error || "Portfolio optimization unavailable.", "document.getElementById('btn-run-por').click()")}</div>`;
       return;
     }
     if ($("por-meta")) $("por-meta").textContent = `${d.engine || "Markowitz"} • ${d.elapsed_ms || 0} ms`;
@@ -898,14 +1004,14 @@
     `).join("");
 
     const colors = { "Max Sharpe": "#ebc984", "Min Variance": "#38b876", "Risk Parity": "#c9443e", "Equal Weight": "#8c7a5b" };
-    Plotly.newPlot("por-bt-chart", Object.entries(d.backtest.curves).map(([name, vals]) => ({
+    Plotly.react("por-bt-chart", Object.entries(d.backtest.curves).map(([name, vals]) => ({
       type: "scatter", mode: "lines", name, x: d.backtest.dates, y: vals,
       fill: name === "Max Sharpe" ? "tozeroy" : "none",
       fillcolor: "rgba(212,175,104,0.12)",
       line: { color: colors[name], width: name === "Max Sharpe" ? 2.4 : 1.7 },
     })), { ...plotlyDark, yaxis: { ...plotlyDark.yaxis, title: "Equity (₹)" } }, plotlyCfg);
 
-    Plotly.newPlot("por-corr-chart", [{
+    Plotly.react("por-corr-chart", [{
       type: "heatmap", x: d.correlation.symbols, y: d.correlation.symbols, z: d.correlation.matrix,
       colorscale: "RdBu", zmin: -1, zmax: 1,
     }], { ...plotlyDark, margin: { l: 75, r: 16, t: 10, b: 55 } }, plotlyCfg);
@@ -923,19 +1029,172 @@
     `).join("");
   }
 
+  
+  // ================= TAB 11: DEDICATED 218 NSE F&O DESK =================
+  async function runFnODesk(refreshLots = false) {
+    const mode = state.fnoMode || "intraday";
+    $("fno-tbody").innerHTML = '<tr><td colspan="14" class="muted">Scanning all 218 NSE F&amp;O stocks via C++17 OpenMP engine...</td></tr>';
+    try {
+      const d = await safeFetchJSON(`/api/fno/scan?mode=${encodeURIComponent(mode)}&refresh_lots=${refreshLots}`, "fno", 32000);
+      if (d.__aborted) return;
+      if (d.__httpError || d.error) {
+        $("fno-tbody").innerHTML = `<tr><td colspan="14">${errBoxHtml(d.error || "F&O scan failed.", "document.getElementById('btn-run-fno').click()")}</td></tr>`;
+        return;
+      }
+      state.fnoData = d;
+      $("fno-meta").textContent = `${d.source} • ${d.cpp_engine} • Total ${d.elapsed_ms} ms`;
+
+      const s = d.summary || {};
+      const regCls = (s.market_regime || "").includes("RISK-ON") ? "up" : (s.market_regime || "").includes("DEFENSIVE") ? "dn" : "";
+      $("fno-kpis").innerHTML = `
+        <div class="stat-box accent-top">
+          <div class="stat-lbl">F&amp;O Breadth &amp; Regime</div>
+          <div class="stat-val ${regCls}" style="font-size:13.5px;">${s.market_regime || "--"}</div>
+          <div class="stat-sub mono"><span class="up">▲ ${s.advances ?? 0}</span> / <span class="dn">▼ ${s.declines ?? 0}</span> (${s.breadth_pct ?? 50}% Adv)</div>
+        </div>
+        <div class="stat-box green-top">
+          <div class="stat-lbl">#1 F&amp;O Conviction</div>
+          <div class="stat-val mono"><span class="clickable-sym" onclick="loadSymbol('${s.top_symbol || ""}')">${s.top_symbol || "--"}</span> <span class="up" style="font-size:13px;">${s.top_score || 0}</span></div>
+          <div class="stat-sub">Click any symbol to open Live Chart</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-lbl">C++17 OpenMP Compute</div>
+          <div class="stat-val mono gold">${d.cpp_compute_ms ?? 0} ms</div>
+          <div class="stat-sub">${d.cpp_enabled ? "Native C++17 SIMD Active" : "Vectorized NumPy Fallback"}</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-lbl">Universe Coverage</div>
+          <div class="stat-val mono">${d.total_fno || 218} <span class="dim" style="font-size:11px;">F&amp;O</span></div>
+          <div class="stat-sub"><span class="up">${d.live_count ?? 0} Live</span> • ${d.standby_count ?? 0} Standby</div>
+        </div>
+      `;
+      renderFnOTable();
+    } catch (err) {
+      $("fno-tbody").innerHTML = `<tr><td colspan="14" class="dn">F&amp;O scan failed: ${err.message}</td></tr>`;
+    }
+  }
+
+  function renderFnOTable() {
+    if (!state.fnoData || !state.fnoData.stocks) return;
+    const flt = state.fnoFilter || "ALL";
+    const q = ($("fno-filter-txt").value || "").trim().toUpperCase();
+    let rows = state.fnoData.stocks;
+    if (flt === "LIVE") rows = rows.filter((r) => r.status === "LIVE");
+    else if (flt === "BUY") rows = rows.filter((r) => r.side === "BUY");
+    else if (flt === "SELL") rows = rows.filter((r) => r.side === "SELL");
+    else if (flt === "HIGH") rows = rows.filter((r) => r.score >= 75);
+    if (q) rows = rows.filter((r) => r.symbol.includes(q));
+
+    if (!rows.length) {
+      $("fno-tbody").innerHTML = '<tr><td colspan="14" class="muted">No F&amp;O stocks match the active filter.</td></tr>';
+      return;
+    }
+
+    $("fno-tbody").innerHTML = rows.map((r, idx) => {
+      const isLive = r.status === "LIVE";
+      const chgCls = r.pchange >= 0 ? "up" : "dn";
+      const sigBadge = r.side === "BUY" ? "badge-green" : (r.side === "SELL" ? "badge-red" : "badge-blue");
+      const feedBadge = isLive ? '<span class="badge badge-green">LIVE</span>' : '<span class="badge badge-amber">STANDBY</span>';
+      const levels = isLive && r.entry != null ? `${r.entry} / <span class="up">${r.target_1}</span> / <span class="dn">${r.stop_loss}</span>` : "--";
+      return `
+        <tr>
+          <td class="mono muted">${idx + 1}</td>
+          <td class="mono"><span class="clickable-sym" onclick="loadSymbol('${r.symbol}')">${r.symbol}</span></td>
+          <td class="mono muted">${r.lot_size || 1}</td>
+          <td><span class="badge ${sigBadge}">${r.signal}</span></td>
+          <td class="mono">${isLive && r.ltp != null ? "₹" + Number(r.ltp).toFixed(2) : "--"}</td>
+          <td class="mono ${chgCls}">${isLive ? (r.pchange >= 0 ? "+" : "") + Number(r.pchange).toFixed(2) + "%" : "--"}</td>
+          <td class="mono gold"><b>${isLive ? r.score : "--"}</b></td>
+          <td class="mono" style="font-size:11px;">${levels}</td>
+          <td class="mono">${isLive ? r.rr_ratio + "x" : "--"}</td>
+          <td class="mono">${isLive ? (r.stat_arb_z >= 0 ? "+" : "") + r.stat_arb_z : "--"}</td>
+          <td class="mono">${isLive ? r.est_vol_pct + "%" : "--"}</td>
+          <td class="mono muted">${isLive ? r.impact_bps + " bps" : "--"}</td>
+          <td class="mono">${isLive ? "₹" + r.value_cr + " Cr" : "--"}</td>
+          <td>${feedBadge}</td>
+        </tr>
+      `;
+    }).join("");
+  }
+
+  async function runFnOPairs() {
+    const card = $("fno-pairs-card");
+    card.style.display = "block";
+    $("fno-pairs-tbody").innerHTML = '<tr><td colspan="8" class="muted">Running C++17 1D Kalman Filter &amp; Engle-Granger ADF across NSE F&amp;O sector pairs...</td></tr>';
+    try {
+      const d = await safeFetchJSON("/api/quant/pairs?max_pairs=12", "fno_pairs", 32000);
+      if (d.__aborted) return;
+      if (d.__httpError || d.error) { $("fno-pairs-tbody").innerHTML = `<tr><td colspan="8">${errBoxHtml(d.error, "document.getElementById('btn-fno-pairs').click()")}</td></tr>`; return; }
+      $("fno-pairs-meta").textContent = `${d.count || 0} Pairs • ${d.elapsed_ms || 0} ms`;
+      if (!d.pairs || !d.pairs.length) {
+        $("fno-pairs-tbody").innerHTML = '<tr><td colspan="8" class="muted">Historical pair feeds unavailable right now.</td></tr>';
+        return;
+      }
+      $("fno-pairs-tbody").innerHTML = d.pairs.map((p) => {
+        const zCls = Math.abs(p.z_score) >= 1.8 ? "gold" : "muted";
+        const cointBadge = p.cointegrated ? '<span class="badge badge-green">YES (95%)</span>' : '<span class="badge badge-amber">NO</span>';
+        return `
+          <tr>
+            <td class="mono"><b>${p.pair}</b></td>
+            <td class="muted">${p.sector}</td>
+            <td class="mono">${p.signal}</td>
+            <td class="mono ${zCls}">${p.z_score >= 0 ? "+" : ""}${p.z_score}</td>
+            <td class="mono">${p.beta}</td>
+            <td class="mono">${p.adf_t}</td>
+            <td>${cointBadge}</td>
+            <td class="mono muted" style="font-size:10px;">${p.engine}</td>
+          </tr>
+        `;
+      }).join("");
+    } catch (err) {
+      $("fno-pairs-tbody").innerHTML = `<tr><td colspan="8" class="dn">Pair scan error: ${err.message}</td></tr>`;
+    }
+  }
+
   // ================= NAVIGATION & UTILITIES =================
+  function closeMobileDrawer() {
+    const sh = $("workspace-shell");
+    const bd = $("mobile-nav-backdrop");
+    if (sh) sh.classList.remove("mobile-nav-open");
+    if (bd) bd.classList.remove("open");
+  }
+
   window.switchTab = function (tabId) {
     state.activeTab = tabId;
-    document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === tabId));
+    closeMobileDrawer();
+    let activeBtn = null;
+    document.querySelectorAll(".tab-btn").forEach((b) => {
+      const isAct = b.dataset.tab === tabId;
+      b.classList.toggle("active", isAct);
+      if (isAct) activeBtn = b;
+    });
     document.querySelectorAll(".tab-panel").forEach((p) => p.classList.toggle("active", p.id === `panel-${tabId}`));
+    if (activeBtn && typeof activeBtn.scrollIntoView === "function") {
+      try { activeBtn.scrollIntoView({ behavior: "smooth", inline: "nearest", block: "nearest" }); } catch (_) {}
+    }
+
+    if (tabId === "term") {
+      if (!state.termData) loadTerminal(false);
+      else resizeVisibleCharts();
+    }
     if (tabId === "ai") runAI();
     if (tabId === "adv") runAdvisory();
+    if (tabId === "xai") {
+      if (state.termData && state.termData.ml_xai) {
+        renderXAI(state.termData.ml_xai);
+        resizeVisibleCharts();
+      } else {
+        loadTerminal(false).then(() => resizeVisibleCharts());
+      }
+    }
     if (tabId === "mc") runMC();
-    if (tabId === "blk" && !state.blkData) runScreener();
+    if (tabId === "blk") runScreener();
     if (tabId === "nlp") runNLP();
     if (tabId === "scr") runFundamentals();
     if (tabId === "rsk") runRisk();
     if (tabId === "por") runPortfolio();
+    if (tabId === "fno") runFnODesk(false);
+    resizeVisibleCharts();
   };
 
   window.loadSymbol = function (sym) {
@@ -1110,9 +1369,27 @@
 
   // ================= EVENT BINDINGS =================
   $("btn-toggle-sidebar").onclick = () => {
-    $("workspace-shell").classList.toggle("sidebar-collapsed");
-    setTimeout(() => window.dispatchEvent(new Event("resize")), 120);
+    const sh = $("workspace-shell");
+    const bd = $("mobile-nav-backdrop");
+    if (window.innerWidth <= 820) {
+      const opening = !sh.classList.contains("mobile-nav-open");
+      sh.classList.toggle("mobile-nav-open", opening);
+      if (bd) bd.classList.toggle("open", opening);
+    } else {
+      sh.classList.toggle("sidebar-collapsed");
+      setTimeout(() => resizeVisibleCharts(), 140);
+    }
   };
+  if ($("mobile-nav-backdrop")) {
+    $("mobile-nav-backdrop").onclick = closeMobileDrawer;
+  }
+  let _resizeTimer = null;
+  window.addEventListener("resize", () => {
+    if (window.innerWidth > 820) closeMobileDrawer();
+    clearTimeout(_resizeTimer);
+    _resizeTimer = setTimeout(() => resizeVisibleCharts(), 150);
+  });
+  window.addEventListener("orientationchange", () => setTimeout(() => resizeVisibleCharts(), 220));
   document.querySelectorAll(".tab-btn").forEach((b) => (b.onclick = () => switchTab(b.dataset.tab)));
   document.querySelectorAll(".side-item").forEach((b) => (b.onclick = () => handleSideNav(b.dataset.side)));
   $("modal-close").onclick = () => $("util-modal").classList.remove("open");
@@ -1145,6 +1422,7 @@
     if (e.key === "Escape") {
       $("util-modal").classList.remove("open");
       $("search-dropdown").classList.remove("open");
+      closeMobileDrawer();
       return;
     }
     if (tag === "input" || tag === "textarea" || tag === "select") return;
@@ -1155,7 +1433,7 @@
     }
   });
 
-  $("btn-refresh").onclick = () => { loadMacro(); loadTerminal(true); showToast("Refreshing live NSE feeds..."); };
+  $("btn-refresh").onclick = () => { _clientCache.clear(); loadMacro(); loadTerminal(true); showToast("Refreshing live NSE feeds..."); };
   $("btn-add-wl").onclick = () => {
     if (!state.watchlist.includes(state.symbol)) {
       state.watchlist.push(state.symbol);
@@ -1235,11 +1513,46 @@
   $("btn-run-rsk").onclick = runRisk;
   $("btn-run-por").onclick = runPortfolio;
 
+  
+  $("ai-universe").onchange = runAI;
+  $("ai-topn").onchange = runAI;
+
+  document.querySelectorAll("#fno-mode-seg .seg-btn").forEach((b) => {
+    b.onclick = () => {
+      document.querySelectorAll("#fno-mode-seg .seg-btn").forEach((x) => x.classList.remove("active"));
+      b.classList.add("active");
+      state.fnoMode = b.dataset.mode;
+      runFnODesk(false);
+    };
+  });
+  document.querySelectorAll("#fno-filter-pills .pill-btn").forEach((b) => {
+    b.onclick = () => {
+      document.querySelectorAll("#fno-filter-pills .pill-btn").forEach((x) => x.classList.remove("active"));
+      b.classList.add("active");
+      state.fnoFilter = b.dataset.filter;
+      renderFnOTable();
+    };
+  });
+  $("fno-filter-txt").addEventListener("input", renderFnOTable);
+  $("btn-run-fno").onclick = () => runFnODesk(false);
+  $("btn-fno-lots").onclick = () => runFnODesk(true);
+  $("btn-fno-pairs").onclick = runFnOPairs;
+  $("btn-fno-csv").onclick = () => {
+    if (!state.fnoData || !state.fnoData.stocks) return;
+    const hdr = "Rank,Symbol,LotSize,Status,Signal,LTP,pChange,Score,Entry,Target1,StopLoss,RR,StatArbZ,VolPct,ImpactBps,TurnoverCr\n";
+    const body = state.fnoData.stocks.map((r, i) =>
+      `${i + 1},${r.symbol},${r.lot_size},${r.status},${r.signal},${r.ltp ?? ""},${r.pchange},${r.score},${r.entry ?? ""},${r.target_1 ?? ""},${r.stop_loss ?? ""},${r.rr_ratio},${r.stat_arb_z},${r.est_vol_pct},${r.impact_bps},${r.value_cr}`
+    ).join("\n");
+    downloadBlob(hdr + body, `QuantShelby_FnO_218_${state.fnoMode}.csv`, "text/csv");
+  };
+
   // ================= BOOTSTRAP =================
   startClock();
   loadHealthAndTickers();
   loadMacro();
   loadTerminal(false);
   connectWebSocket(state.symbol);
-  setInterval(loadMacro, 20000);
+  if ($("blk-sector")) $("blk-sector").onchange = runScreener;
+  setInterval(() => { if (!document.hidden) loadMacro(); }, 20000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) loadMacro(); });
 })();
