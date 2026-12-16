@@ -380,7 +380,7 @@
         return;
       }
       state.aiData = d;
-      $("ai-meta").textContent = `${d.source} • ${d.elapsed_ms} ms`;
+      $("ai-meta").textContent = `${d.source} • ${d.cpp_engine || "C++17"} • Total ${d.elapsed_ms} ms`;
 
       const ds = d.desk_summary || {};
       const regCls = (ds.market_regime || "").includes("RISK-ON") ? "up" : (ds.market_regime || "").includes("DEFENSIVE") ? "dn" : "";
