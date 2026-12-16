@@ -24,6 +24,8 @@ import numpy as np
 import pandas as pd
 import requests
 
+from fno_universe import FNO_STOCKS_218
+
 logger = logging.getLogger("quantshelby.nse")
 IST = timezone(timedelta(hours=5, minutes=30))
 
@@ -38,6 +40,7 @@ LIQUID_LEADERS: list[str] = [
 ]
 
 SECTOR_UNIVERSES: dict[str, list[str]] = {
+    "NSE F&O 210+": FNO_STOCKS_218,
     "NIFTY 50 LEADERS": LIQUID_LEADERS[:25],
     "IT": ["TCS", "INFY", "HCLTECH", "WIPRO", "TECHM", "LTIM", "PERSISTENT", "COFORGE"],
     "BANKING": ["HDFCBANK", "ICICIBANK", "SBIN", "KOTAKBANK", "AXISBANK", "INDUSINDBK", "BANKBARODA", "PNB"],
@@ -167,6 +170,14 @@ BUILTIN_NSE_DIRECTORY: list[dict[str, str]] = [
     {"symbol": "MRF", "name": "MRF Ltd"},
     {"symbol": "PAGEIND", "name": "Page Industries Ltd"},
 ]
+
+
+# Ensure all 218 NSE F&O stocks exist in BUILTIN_NSE_DIRECTORY
+_EXISTING_SYMS = {item["symbol"] for item in BUILTIN_NSE_DIRECTORY}
+for _fno_sym in FNO_STOCKS_218:
+    if _fno_sym not in _EXISTING_SYMS:
+        BUILTIN_NSE_DIRECTORY.append({"symbol": _fno_sym, "name": f"{_fno_sym} (NSE F&O Equity)"})
+        _EXISTING_SYMS.add(_fno_sym)
 
 def clean_symbol(ticker: str) -> str:
     s = str(ticker or "").strip().upper()
@@ -1101,22 +1112,24 @@ class NSELiveEngine:
     # ------------------------------------------------------------------
     # UNIVERSE SNAPSHOT (BULK NSE + CONTROLLED 12-THREAD 40-LEADER FALLBACK)
     # ------------------------------------------------------------------
-    def get_universe_snapshot(self, index_name: str = "NIFTY 500") -> tuple[pd.DataFrame, str]:
-        cache_key = f"snap:{index_name}"
+    def get_universe_snapshot(self, index_name: str = "NSE F&O 210+") -> tuple[pd.DataFrame, str]:
+        req_upper = index_name.strip().upper()
+        nse_index = "SECURITIES IN F&O" if req_upper in ("NSE F&O 210+", "F&O", "FNO", "NSE F&O", "SECURITIES IN F&O") else index_name
+        cache_key = f"snap:{nse_index}"
         cached, _ = self.cache.get(cache_key)
         if cached is not None:
             return cached[0].copy(), f"{cached[1]} (Cached)"
 
         data, _ = self.get_json(
             "/api/equity-stockIndices",
-            params={"index": index_name},
+            params={"index": nse_index},
             referer=f"{self.BASE_URL}/market-data/live-equity-market",
         )
         rows = []
         if isinstance(data, dict) and isinstance(data.get("data"), list):
             for r in data["data"]:
                 sym = str(r.get("symbol") or "").strip().upper()
-                if not sym or " " in sym or sym == index_name.upper():
+                if not sym or " " in sym or sym == nse_index.upper():
                     continue
                 ltp = _safe_float(r.get("lastPrice"))
                 if ltp <= 0:
@@ -1138,7 +1151,7 @@ class NSELiveEngine:
                 })
             if rows:
                 df = pd.DataFrame(rows)
-                src = f"NSE Bulk Snapshot ({index_name}, {len(df)} stocks)"
+                src = f"NSE Bulk Snapshot ({nse_index}, {len(df)} stocks)"
                 self.cache.set(cache_key, (df, src), ttl=25.0)
                 return df, src
 
